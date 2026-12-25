@@ -2,7 +2,8 @@
 import { join } from "@tauri-apps/api/path";
 import { exists } from "@tauri-apps/plugin-fs";
 import { listJsonFiles, readJson, writeJson } from "./files";
-import type { Page, Tag, VaultData, VaultInfo } from "./types";
+import { emptyRoutine } from "./newDay";
+import type { Page, Routine, Tag, VaultData, VaultInfo } from "./types";
 
 /** The vault format this app version reads and writes. Raise it when the file format changes. */
 export const VAULT_VERSION = 1;
@@ -38,5 +39,7 @@ export async function loadVault(path: string): Promise<VaultData> {
 
   const tags = await readJson<Tag[]>(await join(path, "tags.json"), []);
 
-  return { path, pages, tags };
+  const routine = await readJson<Routine>(await join(path, "routine.json"), emptyRoutine());
+
+  return { path, pages, tags, routine };
 }

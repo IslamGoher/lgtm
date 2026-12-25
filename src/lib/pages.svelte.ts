@@ -1,7 +1,7 @@
 // Actions on pages and their entries. Each change updates memory first, then saves that page's file.
 import { dirname, join } from "@tauri-apps/api/path";
-import { todayKey } from "./dates";
 import { ensureDir, removeFile, writeJson } from "./files";
+import { newTodo } from "./newDay";
 import { app, showError } from "./state.svelte";
 import type { Entry, Page } from "./types";
 
@@ -10,7 +10,7 @@ export async function addTodo(text: string): Promise<void> {
   text = text.trim();
   if (!text || !app.vault) return;
 
-  const date = todayKey();
+  const date = app.today;
   if (!app.vault.pages[date]) {
     app.vault.pages[date] = { date, createdAt: new Date().toISOString(), entries: [], notes: "" };
   }
@@ -70,7 +70,7 @@ export async function setNotes(page: Page, notes: string): Promise<void> {
   await savePage(page);
 }
 
-/** Delete a whole page: from memory and its file. */
+/** Delete a whole page: from memory and its file. To-dos that were moved to it become normal again. */
 export async function deletePage(page: Page): Promise<void> {
   if (!app.vault) return;
   delete app.vault.pages[page.date];
@@ -79,24 +79,13 @@ export async function deletePage(page: Page): Promise<void> {
   } catch (e) {
     showError(e);
   }
-}
 
-function newTodo(text: string): Entry {
-  return {
-    id: crypto.randomUUID(),
-    kind: "todo",
-    text,
-    createdAt: new Date().toISOString(),
-    tagIds: [],
-    checked: false,
-    checkedAt: null,
-    priority: null,
-    starred: false,
-    reminder: null,
-    fromRoutine: false,
-    movedTo: null,
-    teammateId: null,
-  };
+  for (const oldPage of Object.values(app.vault.pages)) {
+    const moved = oldPage.entries.filter((entry) => entry.movedTo === page.date);
+    if (moved.length === 0) continue;
+    for (const entry of moved) entry.movedTo = null;
+    await savePage(oldPage);
+  }
 }
 
 /** pages/YYYY/MM/YYYY-MM-DD.json inside the vault. */
@@ -106,7 +95,7 @@ async function pageFilePath(date: string): Promise<string> {
 }
 
 /** Save one page to its file. Skips pages that were deleted (e.g. a late notes save). */
-async function savePage(page: Page): Promise<void> {
+export async function savePage(page: Page): Promise<void> {
   if (!app.vault?.pages[page.date]) return;
   try {
     const path = await pageFilePath(page.date);

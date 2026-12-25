@@ -8,6 +8,7 @@ import {
   saveDeviceSettings,
   type DeviceSettings,
 } from "./deviceSettings";
+import { todayKey } from "./dates";
 import { createVault, isVault, loadVault } from "./vault";
 import type { VaultData } from "./types";
 
@@ -26,6 +27,7 @@ export const app = $state({
   status: "loading" as "loading" | "welcome" | "ready",
   error: null as string | null,
   screen: "today" as Screen,
+  today: todayKey(), // today's page date; updated when the date changes (see startToday)
   settings: { ...defaultSettings } as DeviceSettings,
   vault: null as VaultData | null,
 });

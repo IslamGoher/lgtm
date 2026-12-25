@@ -22,3 +22,13 @@ export function formatPageDate(key: string): string {
     year: "numeric",
   });
 }
+
+/** "2026-12-30" → "Wed, Dec 30" (in the system's language format). */
+export function formatShortDate(key: string): string {
+  const [year, month, day] = key.split("-").map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString(undefined, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
+}

@@ -1,11 +1,13 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import X from "@lucide/svelte/icons/x";
   import Sidebar from "./components/Sidebar.svelte";
   import { app, startApp, updateSettings, type Screen } from "./lib/state.svelte";
   import { applyTheme } from "./lib/theme";
+  import { startToday } from "./lib/routine.svelte";
   import { applyZoom, zoomFromKey } from "./lib/zoom";
   import ComingSoon from "./screens/ComingSoon.svelte";
+  import Routine from "./screens/Routine.svelte";
   import Settings from "./screens/Settings.svelte";
   import Tags from "./screens/Tags.svelte";
   import Today from "./screens/Today.svelte";
@@ -13,7 +15,7 @@
 
   // Screens that are not built yet, and the step that builds them.
   const comingSoon: Record<
-    Exclude<Screen, "settings" | "today" | "tags">,
+    Exclude<Screen, "settings" | "today" | "tags" | "routine">,
     { title: string; step: string }
   > = {
     reminders: { title: "Reminders", step: "6.8" },
@@ -21,10 +23,17 @@
     brag: { title: "Brag", step: "6.11" },
     team: { title: "Team", step: "6.15" },
     documents: { title: "Documents", step: "6.12" },
-    routine: { title: "Routine", step: "6.5" },
   };
 
   onMount(startApp);
+
+  // When a vault is open: make today's page from the routine, and check every minute for a new day.
+  $effect(() => {
+    if (app.status !== "ready") return;
+    untrack(startToday);
+    const timer = setInterval(startToday, 60_000);
+    return () => clearInterval(timer);
+  });
 
   $effect(() => applyTheme(app.settings.theme));
   $effect(() => {
@@ -58,6 +67,8 @@
 
       {#if app.screen === "today"}
         <Today />
+      {:else if app.screen === "routine"}
+        <Routine />
       {:else if app.screen === "tags"}
         <Tags />
       {:else if app.screen === "settings"}

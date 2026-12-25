@@ -12,9 +12,10 @@
     toggleEntryTag,
     toggleStar,
   } from "../lib/pages.svelte";
-  import { findTag, tagColorClasses } from "../lib/tags.svelte";
+  import { formatShortDate } from "../lib/dates";
   import type { Entry, Page } from "../lib/types";
   import PriorityMenu from "./PriorityMenu.svelte";
+  import TagLabels from "./TagLabels.svelte";
   import TagPicker from "./TagPicker.svelte";
 
   type Props = { page: Page; entry: Entry };
@@ -24,8 +25,6 @@
   let draft = $state("");
 
   const parts = $derived(parseLinks(entry.text));
-  // Removed tags still show here: old entries keep their tags.
-  const tags = $derived(entry.tagIds.map(findTag).filter((tag) => tag !== undefined));
 
   function startEdit() {
     draft = entry.text;
@@ -88,6 +87,7 @@
       class={[
         "min-w-0 flex-1 cursor-text text-start break-words",
         entry.checked && "text-zinc-400 line-through dark:text-zinc-500",
+        entry.movedTo && "text-zinc-400 dark:text-zinc-500",
       ]}
       onclick={startEdit}
       onkeydown={(event) => event.key === "Enter" && startEdit()}
@@ -103,14 +103,13 @@
     </div>
   {/if}
 
-  {#each tags as tag (tag.id)}
-    <span
-      dir="auto"
-      class={["shrink-0 rounded px-1.5 py-0.5 text-xs", tagColorClasses[tag.color].chip]}
-    >
-      {tag.name}
+  {#if entry.movedTo}
+    <span class="shrink-0 text-xs text-zinc-400 dark:text-zinc-500">
+      Moved to {formatShortDate(entry.movedTo)}
     </span>
-  {/each}
+  {/if}
+
+  <TagLabels tagIds={entry.tagIds} />
 
   <TagPicker selectedIds={entry.tagIds} onToggle={(tagId) => toggleEntryTag(page, entry, tagId)} />
 

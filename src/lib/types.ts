@@ -58,9 +58,25 @@ export const TAG_COLORS = [
 ] as const;
 export type TagColor = (typeof TAG_COLORS)[number];
 
+/** routine.json — the one routine. On its days it creates the day's page. */
+export type Routine = {
+  days: number[]; // 0 = Sunday … 6 = Saturday
+  copyUnchecked: boolean; // move unchecked hand-added to-dos from the last page
+  todos: RoutineTodo[];
+  notes: string; // markdown, e.g. headings to fill in
+};
+
+export type RoutineTodo = {
+  id: string;
+  text: string;
+  priority: Entry["priority"];
+  tagIds: string[];
+};
+
 /** Everything the app holds in memory for the open vault. */
 export type VaultData = {
   path: string;
   pages: Record<string, Page>; // key = page date
   tags: Tag[];
+  routine: Routine;
 };

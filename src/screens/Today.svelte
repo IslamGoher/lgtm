@@ -4,11 +4,11 @@
   import { ask } from "@tauri-apps/plugin-dialog";
   import EntryRow from "../components/EntryRow.svelte";
   import NotesEditor from "../components/NotesEditor.svelte";
-  import { formatPageDate, todayKey } from "../lib/dates";
+  import { formatPageDate } from "../lib/dates";
   import { addTodo, deletePage, moveEntry, setNotes } from "../lib/pages.svelte";
   import { app } from "../lib/state.svelte";
 
-  const date = todayKey();
+  const date = $derived(app.today);
   const page = $derived(app.vault?.pages[date]);
   const todos = $derived(page?.entries.filter((entry) => entry.kind === "todo") ?? []);
 
