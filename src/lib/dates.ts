@@ -1,0 +1,34 @@
+// Date helpers. Page dates are local "YYYY-MM-DD" strings, e.g. "2026-12-30".
+
+/** Today's page date, in local time. */
+export function todayKey(): string {
+  return dateKey(new Date());
+}
+
+export function dateKey(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+/** "2026-12-30" → "Wednesday, 30 December 2026" (in the system's language format). */
+export function formatPageDate(key: string): string {
+  const [year, month, day] = key.split("-").map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString(undefined, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+/** "2026-12-30" → "Wed, Dec 30" (in the system's language format). */
+export function formatShortDate(key: string): string {
+  const [year, month, day] = key.split("-").map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString(undefined, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
+}

@@ -1,0 +1,10 @@
+# Dependencies and build output
+node_modules
+dist
+
+# Editor and OS files
+.DS_Store
+
+# Logs and Vite temp files
+*.log
+vite.config.js.timestamp-*

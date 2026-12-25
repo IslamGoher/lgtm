@@ -1,0 +1,32 @@
+// Settings for this computer only. Saved in the app's config folder, never in the vault.
+// Linux: ~/.config/io.github.islamgoher.lgtm/settings.json
+import { appConfigDir, join } from "@tauri-apps/api/path";
+import { ensureDir, readJson, writeJson } from "./files";
+
+export type Theme = "light" | "dark" | "system";
+
+export type DeviceSettings = {
+  vaultPath: string | null;
+  theme: Theme;
+  zoom: number; // 1 = 100%
+};
+
+export const defaultSettings: DeviceSettings = {
+  vaultPath: null,
+  theme: "system",
+  zoom: 1,
+};
+
+async function settingsPath(): Promise<string> {
+  return join(await appConfigDir(), "settings.json");
+}
+
+export async function loadDeviceSettings(): Promise<DeviceSettings> {
+  const saved = await readJson<Partial<DeviceSettings>>(await settingsPath(), {});
+  return { ...defaultSettings, ...saved };
+}
+
+export async function saveDeviceSettings(settings: DeviceSettings): Promise<void> {
+  await ensureDir(await appConfigDir());
+  await writeJson(await settingsPath(), settings);
+}
