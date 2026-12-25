@@ -123,7 +123,7 @@
         Notes
       </h2>
       <div class="ps-6">
-        {#key page.date}
+        {#key page}
           <NotesEditor value={page.notes} onChange={(notes) => page && setNotes(page, notes)} />
         {/key}
       </div>

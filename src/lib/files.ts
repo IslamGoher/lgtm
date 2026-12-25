@@ -43,6 +43,11 @@ export function writeJson(path: string, data: unknown): Promise<void> {
   return write;
 }
 
+/** Wait until every file write that has started is finished. */
+export async function waitForWrites(): Promise<void> {
+  await Promise.allSettled(lastWrite.values());
+}
+
 /** Delete a file. Waits for any write to it that is still running, so that write cannot bring it back. */
 export function removeFile(path: string): Promise<void> {
   const previous = lastWrite.get(path) ?? Promise.resolve();

@@ -83,9 +83,11 @@
 
   <section class="mt-8">
     <h2 class="mb-2 text-sm font-medium text-zinc-500 dark:text-zinc-400">Notes template</h2>
-    <NotesEditor
-      value={routine.notes}
-      onChange={(notes) => updateRoutine((r) => (r.notes = notes))}
-    />
+    {#key routine}
+      <NotesEditor
+        value={routine.notes}
+        onChange={(notes) => updateRoutine((r) => (r.notes = notes))}
+      />
+    {/key}
   </section>
 </div>

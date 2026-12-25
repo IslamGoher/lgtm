@@ -1,8 +1,19 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
   import X from "@lucide/svelte/icons/x";
+  import { getCurrentWindow } from "@tauri-apps/api/window";
+  import { ask } from "@tauri-apps/plugin-dialog";
   import Sidebar from "./components/Sidebar.svelte";
-  import { app, startApp, updateSettings, type Screen } from "./lib/state.svelte";
+  import {
+    app,
+    errorMessage,
+    showError,
+    startApp,
+    syncNow,
+    updateSettings,
+    type Screen,
+  } from "./lib/state.svelte";
+  import { sync, syncVault } from "./lib/sync.svelte";
   import { applyTheme } from "./lib/theme";
   import { startToday } from "./lib/routine.svelte";
   import { applyZoom, zoomFromKey } from "./lib/zoom";
@@ -25,7 +36,39 @@
     documents: { title: "Documents", step: "6.12" },
   };
 
-  onMount(startApp);
+  onMount(() => {
+    startApp();
+    getCurrentWindow().onCloseRequested(syncBeforeClose);
+  });
+
+  /** Push the vault before the window closes. If that fails, ask before closing. */
+  async function syncBeforeClose(event: { preventDefault: () => void }) {
+    const path = app.settings.vaultPath;
+    const { sync: on, syncOnClose } = app.settings;
+    if (!on || !syncOnClose || !path || sync.stopped || app.status !== "ready") return;
+    try {
+      await syncVault(path);
+    } catch (e) {
+      const yes = await ask(`${errorMessage(e)}\n\nClose anyway?`, {
+        title: "Sync failed",
+        kind: "warning",
+      });
+      if (!yes) {
+        event.preventDefault();
+        showError(e);
+      }
+    }
+  }
+
+  // Sync every N minutes while the app is open. A conflict (sync.stopped) pauses it.
+  $effect(() => {
+    const { sync: on, syncOnTimer, syncMinutes } = app.settings;
+    if (app.status !== "ready" || !on || !syncOnTimer) return;
+    const timer = setInterval(() => {
+      if (!sync.stopped) syncNow();
+    }, syncMinutes * 60_000);
+    return () => clearInterval(timer);
+  });
 
   // When a vault is open: make today's page from the routine, and check every minute for a new day.
   $effect(() => {

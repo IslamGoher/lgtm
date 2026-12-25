@@ -9,6 +9,7 @@ import {
   type DeviceSettings,
 } from "./deviceSettings";
 import { todayKey } from "./dates";
+import { syncVault } from "./sync.svelte";
 import { createVault, isVault, loadVault } from "./vault";
 import type { VaultData } from "./types";
 
@@ -39,8 +40,31 @@ export async function startApp(): Promise<void> {
   } catch (e) {
     app.error = errorMessage(e);
   }
-  if (app.settings.vaultPath) await openVault(app.settings.vaultPath);
-  else app.status = "welcome";
+  const path = app.settings.vaultPath;
+  if (!path) {
+    app.status = "welcome";
+    return;
+  }
+
+  // Pull the latest vault before reading it. If sync fails, still open what is on disk.
+  let syncError: unknown = null;
+  if (app.settings.sync && app.settings.syncOnOpen) {
+    await syncVault(path).catch((e) => (syncError = e));
+  }
+  await openVault(path);
+  if (syncError) showError(syncError);
+}
+
+/** The "Sync now" button (and the sync timer): sync, then read the vault again if the pull changed it. */
+export async function syncNow(): Promise<void> {
+  const path = app.settings.vaultPath;
+  if (!path) return;
+  try {
+    const pulledChanges = await syncVault(path);
+    if (pulledChanges) await openVault(path);
+  } catch (e) {
+    showError(e);
+  }
 }
 
 export async function openVault(path: string): Promise<void> {
@@ -91,6 +115,6 @@ export function showError(e: unknown): void {
   app.error = errorMessage(e);
 }
 
-function errorMessage(e: unknown): string {
+export function errorMessage(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }

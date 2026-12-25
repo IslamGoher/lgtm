@@ -6,6 +6,7 @@
   "permissions": [
     "core:default",
     "core:webview:allow-set-webview-zoom",
+    "core:window:allow-destroy",
     "opener:default",
     "dialog:default",
     "fs:default",
@@ -25,6 +26,11 @@
         { "path": "$APPCONFIG" },
         { "path": "$APPCONFIG/**" }
       ]
+    },
+    {
+      "identifier": "shell:allow-execute",
+      "description": "Sync runs the system git, and nothing else.",
+      "allow": [{ "name": "git", "cmd": "git", "args": true }]
     }
   ]
 }
