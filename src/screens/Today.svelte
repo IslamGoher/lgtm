@@ -1,4 +1,6 @@
 <script lang="ts">
+  // One day's page: today's (the Today screen), or an old one opened from Search (with a Back link).
+  import ArrowLeft from "@lucide/svelte/icons/arrow-left";
   import GripVertical from "@lucide/svelte/icons/grip-vertical";
   import Trash2 from "@lucide/svelte/icons/trash-2";
   import { ask } from "@tauri-apps/plugin-dialog";
@@ -8,7 +10,12 @@
   import { addTodo, deletePage, moveEntry, setNotes } from "../lib/pages.svelte";
   import { app } from "../lib/state.svelte";
 
-  const date = $derived(app.today);
+  type Props = { openDate?: string; onBack?: () => void };
+  let { openDate, onBack }: Props = $props();
+
+  // $derived, so the Today screen moves to the new day at midnight.
+  const date = $derived(openDate ?? app.today);
+  const isToday = $derived(date === app.today);
   const page = $derived(app.vault?.pages[date]);
   const todos = $derived(page?.entries.filter((entry) => entry.kind === "todo") ?? []);
 
@@ -53,11 +60,22 @@
       `Delete the page for ${formatPageDate(date)}?\n\nAll its to-dos and notes will be deleted.`,
       { title: "Delete page", kind: "warning" },
     );
-    if (yes) await deletePage(page);
+    if (!yes) return;
+    await deletePage(page);
+    onBack?.();
   }
 </script>
 
 <div class="mx-auto max-w-3xl p-8">
+  {#if onBack}
+    <button
+      class="mb-4 flex items-center gap-1.5 text-sm text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+      onclick={onBack}
+    >
+      <ArrowLeft size={14} /> Back to search
+    </button>
+  {/if}
+
   <div class="flex items-center justify-between gap-4">
     <h1 class="text-2xl font-semibold tracking-tight">{formatPageDate(date)}</h1>
     {#if page}
@@ -106,13 +124,20 @@
       </ul>
     {/if}
 
-    <input
-      dir="auto"
-      class="mt-2 w-full rounded-md border border-transparent bg-transparent py-1.5 ps-6 pe-2 outline-none placeholder:text-zinc-400 hover:border-zinc-200 focus:border-blue-500 dark:hover:border-zinc-700"
-      placeholder="+ Add a to-do (press Enter)"
-      bind:value={newText}
-      onkeydown={onAddKeydown}
-    />
+    {#if !page && !isToday}
+      <p class="mt-2 ps-6 text-sm text-zinc-500 dark:text-zinc-400">This page was deleted.</p>
+    {/if}
+
+    <!-- New to-dos always go to today's page. -->
+    {#if isToday}
+      <input
+        dir="auto"
+        class="mt-2 w-full rounded-md border border-transparent bg-transparent py-1.5 ps-6 pe-2 outline-none placeholder:text-zinc-400 hover:border-zinc-200 focus:border-blue-500 dark:hover:border-zinc-700"
+        placeholder="+ Add a to-do (press Enter)"
+        bind:value={newText}
+        onkeydown={onAddKeydown}
+      />
+    {/if}
   </section>
 
   {#if page}

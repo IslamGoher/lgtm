@@ -46,6 +46,15 @@ export function formatTime(time: string): string {
   });
 }
 
+/** "2026-12-30" → "December 2026" (in the system's language format). */
+export function formatMonth(key: string): string {
+  const [year, month] = key.split("-").map(Number);
+  return new Date(year, month - 1, 1).toLocaleDateString(undefined, {
+    month: "long",
+    year: "numeric",
+  });
+}
+
 /** "2026-12-30" → "Wed, Dec 30" (in the system's language format). */
 export function formatShortDate(key: string): string {
   const [year, month, day] = key.split("-").map(Number);

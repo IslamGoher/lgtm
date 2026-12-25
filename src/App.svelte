@@ -30,6 +30,7 @@
   import ComingSoon from "./screens/ComingSoon.svelte";
   import Reminders from "./screens/Reminders.svelte";
   import Routine from "./screens/Routine.svelte";
+  import Search from "./screens/Search.svelte";
   import Settings from "./screens/Settings.svelte";
   import Tags from "./screens/Tags.svelte";
   import Today from "./screens/Today.svelte";
@@ -37,10 +38,9 @@
 
   // Screens that are not built yet, and the step that builds them.
   const comingSoon: Record<
-    Exclude<Screen, "settings" | "today" | "tags" | "routine" | "reminders">,
+    Exclude<Screen, "settings" | "today" | "tags" | "routine" | "reminders" | "search">,
     { title: string; step: string }
   > = {
-    search: { title: "Search", step: "6.10" },
     brag: { title: "Brag", step: "6.11" },
     team: { title: "Team", step: "6.15" },
     documents: { title: "Documents", step: "6.12" },
@@ -130,6 +130,8 @@
         <Today />
       {:else if app.screen === "reminders"}
         <Reminders />
+      {:else if app.screen === "search"}
+        <Search />
       {:else if app.screen === "routine"}
         <Routine />
       {:else if app.screen === "tags"}
