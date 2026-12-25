@@ -54,6 +54,30 @@
     updateSettings({ syncMinutes: minutes });
   }
 
+  // Quick capture hotkey: click the button, then press the new keys.
+  let recordingHotkey = $state(false);
+
+  function onHotkeyKeydown(event: KeyboardEvent) {
+    if (!recordingHotkey) return;
+    event.preventDefault();
+    if (event.key === "Escape") {
+      recordingHotkey = false;
+      return;
+    }
+    if (["Control", "Alt", "Shift", "Meta"].includes(event.key)) return; // wait for the main key
+    if (!event.ctrlKey && !event.altKey && !event.metaKey) return; // needs Ctrl, Alt or Super
+
+    const keys = [
+      event.ctrlKey && "Control",
+      event.altKey && "Alt",
+      event.shiftKey && "Shift",
+      event.metaKey && "Super",
+      event.code.replace(/^Key|^Digit/, ""), // "KeyN" → "N", "Digit1" → "1", "Space"
+    ].filter(Boolean);
+    recordingHotkey = false;
+    updateSettings({ captureHotkey: keys.join("+") });
+  }
+
   function changeZoom(step: number) {
     updateSettings({ zoom: clampZoom(app.settings.zoom + step) });
   }
@@ -120,6 +144,29 @@
   </section>
 
   <section class="mt-8">
+    <h2 class="text-sm font-medium text-zinc-500 dark:text-zinc-400">Quick capture</h2>
+    <div class="mt-3 flex items-center justify-between gap-4">
+      <span>Hotkey (works from any app)</span>
+      <button
+        class={[
+          "rounded-md border px-3 py-1.5 font-mono text-sm",
+          recordingHotkey
+            ? "border-blue-500 text-blue-600 dark:text-blue-400"
+            : "border-zinc-200 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800",
+        ]}
+        title="Click, then press the new keys"
+        onclick={() => (recordingHotkey = true)}
+        onkeydown={onHotkeyKeydown}
+        onblur={() => (recordingHotkey = false)}
+      >
+        {recordingHotkey
+          ? "Press the new keys… (Esc to cancel)"
+          : app.settings.captureHotkey.replace("Control", "Ctrl")}
+      </button>
+    </div>
+  </section>
+
+  <section class="mt-8">
     <h2 class="text-sm font-medium text-zinc-500 dark:text-zinc-400">Vault</h2>
     <div class="mt-3 flex items-center justify-between gap-4">
       <span dir="auto" class="truncate font-mono text-sm">{app.settings.vaultPath}</span>
@@ -163,7 +210,7 @@
 
     <div class={["mt-3 space-y-2 ps-6", !app.settings.sync && "opacity-50"]}>
       {@render option("syncOnOpen", "When the app opens")}
-      {@render option("syncOnClose", "When the app closes")}
+      {@render option("syncOnClose", "When you quit the app (tray → Quit)")}
       <div class="flex items-center gap-2">
         {@render option("syncOnTimer", "Every")}
         <input

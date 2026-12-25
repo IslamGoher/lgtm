@@ -1,19 +1,27 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
+  import RefreshCw from "@lucide/svelte/icons/refresh-cw";
   import X from "@lucide/svelte/icons/x";
-  import { getCurrentWindow } from "@tauri-apps/api/window";
-  import { ask } from "@tauri-apps/plugin-dialog";
+  import { listen } from "@tauri-apps/api/event";
   import Sidebar from "./components/Sidebar.svelte";
+  import SyncToast from "./components/SyncToast.svelte";
+  import { addTodo } from "./lib/pages.svelte";
   import {
     app,
-    errorMessage,
     showError,
     startApp,
     syncNow,
     updateSettings,
     type Screen,
   } from "./lib/state.svelte";
-  import { sync, syncVault } from "./lib/sync.svelte";
+  import { sync } from "./lib/sync.svelte";
+  import {
+    createQuickCapture,
+    hideOnClose,
+    quitApp,
+    setCaptureHotkey,
+    setupTray,
+  } from "./lib/tray";
   import { applyTheme } from "./lib/theme";
   import { startToday } from "./lib/routine.svelte";
   import { applyZoom, zoomFromKey } from "./lib/zoom";
@@ -38,27 +46,17 @@
 
   onMount(() => {
     startApp();
-    getCurrentWindow().onCloseRequested(syncBeforeClose);
+    setupTray().catch(showError);
+    createQuickCapture().catch(showError);
+    hideOnClose();
+    // Quick capture sends its text here, so only this window writes the vault files.
+    const stopListening = listen<string>("quick-capture", (event) => addTodo(event.payload));
+    return () => stopListening.then((stop) => stop());
   });
 
-  /** Push the vault before the window closes. If that fails, ask before closing. */
-  async function syncBeforeClose(event: { preventDefault: () => void }) {
-    const path = app.settings.vaultPath;
-    const { sync: on, syncOnClose } = app.settings;
-    if (!on || !syncOnClose || !path || sync.stopped || app.status !== "ready") return;
-    try {
-      await syncVault(path);
-    } catch (e) {
-      const yes = await ask(`${errorMessage(e)}\n\nClose anyway?`, {
-        title: "Sync failed",
-        kind: "warning",
-      });
-      if (!yes) {
-        event.preventDefault();
-        showError(e);
-      }
-    }
-  }
+  $effect(() => {
+    setCaptureHotkey(app.settings.captureHotkey);
+  });
 
   // Sync every N minutes while the app is open. A conflict (sync.stopped) pauses it.
   $effect(() => {
@@ -71,8 +69,9 @@
   });
 
   // When a vault is open: make today's page from the routine, and check every minute for a new day.
+  // Wait for the sync on open first: the pull may bring today's page from another computer.
   $effect(() => {
-    if (app.status !== "ready") return;
+    if (app.status !== "ready" || !app.started) return;
     untrack(startToday);
     const timer = setInterval(startToday, 60_000);
     return () => clearInterval(timer);
@@ -84,6 +83,12 @@
   });
 
   function onKeydown(event: KeyboardEvent) {
+    // Ctrl+Q (Cmd+Q on Mac) quits, like the tray's Quit.
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "q") {
+      event.preventDefault();
+      quitApp();
+      return;
+    }
     const zoom = zoomFromKey(app.settings.zoom, event);
     if (zoom === null) return;
     event.preventDefault();
@@ -96,7 +101,8 @@
 {#if app.status === "welcome"}
   <Welcome />
 {:else if app.status === "ready"}
-  <div class="flex h-screen">
+  <!-- inert: nothing can be clicked or typed while syncing before quit -->
+  <div class="flex h-screen" inert={sync.quitting}>
     <Sidebar />
     <main class="flex-1 overflow-y-auto">
       {#if app.error}
@@ -120,5 +126,22 @@
         <ComingSoon {...comingSoon[app.screen]} />
       {/if}
     </main>
+  </div>
+{/if}
+
+<SyncToast />
+
+{#if sync.quitting}
+  <!-- No close button and no Esc: it goes away when the sync ends (then the app quits). -->
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+    <div
+      class="flex items-center gap-3 rounded-lg border border-zinc-200 bg-white px-6 py-4 shadow-lg dark:border-zinc-700 dark:bg-zinc-900"
+    >
+      <RefreshCw size={18} class="animate-spin text-zinc-500" />
+      <div>
+        <p class="font-medium">Syncing before quit…</p>
+        <p class="text-sm text-zinc-500">lgtm will close when it is done.</p>
+      </div>
+    </div>
   </div>
 {/if}

@@ -9,7 +9,7 @@ import {
   type DeviceSettings,
 } from "./deviceSettings";
 import { todayKey } from "./dates";
-import { syncVault } from "./sync.svelte";
+import { ConflictError, syncVault } from "./sync.svelte";
 import { createVault, isVault, loadVault } from "./vault";
 import type { VaultData } from "./types";
 
@@ -31,6 +31,7 @@ export const app = $state({
   today: todayKey(), // today's page date; updated when the date changes (see startToday)
   settings: { ...defaultSettings } as DeviceSettings,
   vault: null as VaultData | null,
+  started: false, // true when startApp is done (after the sync on open). Today's page waits for it.
 });
 
 /** Load this computer's settings, then open the saved vault (if any). */
@@ -43,16 +44,15 @@ export async function startApp(): Promise<void> {
   const path = app.settings.vaultPath;
   if (!path) {
     app.status = "welcome";
+    app.started = true;
     return;
   }
 
-  // Pull the latest vault before reading it. If sync fails, still open what is on disk.
-  let syncError: unknown = null;
-  if (app.settings.sync && app.settings.syncOnOpen) {
-    await syncVault(path).catch((e) => (syncError = e));
-  }
+  // Show the vault from disk right away, then sync in the background (if that option is on).
+  // syncNow reads the vault again if the pull brought changes.
   await openVault(path);
-  if (syncError) showError(syncError);
+  if (app.settings.sync && app.settings.syncOnOpen) await syncNow();
+  app.started = true;
 }
 
 /** The "Sync now" button (and the sync timer): sync, then read the vault again if the pull changed it. */
@@ -63,7 +63,7 @@ export async function syncNow(): Promise<void> {
     const pulledChanges = await syncVault(path);
     if (pulledChanges) await openVault(path);
   } catch (e) {
-    showError(e);
+    if (!(e instanceof ConflictError)) showError(e); // a conflict has its own popup
   }
 }
 

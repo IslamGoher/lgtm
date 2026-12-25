@@ -7,21 +7,28 @@ import { waitForWrites } from "./files";
 export const sync = $state({
   running: false,
   lastSync: null as Date | null,
-  stopped: false, // true after a conflict: no automatic sync until "Sync now" works again
+  stopped: false, // true after a conflict: no automatic sync until a sync works again
+  showConflict: false, // the red conflict popup at the top right (until you close it or a sync works)
+  quitting: false, // true while syncing before quit: the app shows a popup that can't be closed
 });
 
 let current: Promise<boolean> | null = null;
 
+/** Your changes conflict with the remote. The app shows it in the conflict popup, not the red bar. */
+export class ConflictError extends Error {}
+
 /**
  * Sync the vault folder. Returns true when the pull brought new changes (so the vault must be read
  * again). Throws an Error with a message for the user. Two calls at once share one run.
+ * forQuit: only send your changes (each talk with the remote can take seconds): skip it all when
+ * there is nothing to send, and pull only when the remote has new commits.
  */
-export function syncVault(vaultPath: string): Promise<boolean> {
-  current ??= runSync(vaultPath).finally(() => (current = null));
+export function syncVault(vaultPath: string, forQuit = false): Promise<boolean> {
+  current ??= runSync(vaultPath, forQuit).finally(() => (current = null));
   return current;
 }
 
-async function runSync(vaultPath: string): Promise<boolean> {
+async function runSync(vaultPath: string, forQuit: boolean): Promise<boolean> {
   sync.running = true;
   try {
     await waitForWrites(); // don't commit a half-written file
@@ -44,9 +51,24 @@ async function runSync(vaultPath: string): Promise<boolean> {
     );
     if (!hasUpstream) {
       await git(vaultPath, ["push", "-u", "origin", "HEAD"]);
-      sync.stopped = false;
-      sync.lastSync = new Date();
+      finished();
       return false;
+    }
+
+    if (forQuit) {
+      if (!(await hasCommitsToPush(vaultPath))) {
+        finished();
+        return false;
+      }
+      // Push first. It fails when the remote has new commits: then pull them below and push again.
+      const pushed = await git(vaultPath, ["push"]).then(
+        () => true,
+        () => false,
+      );
+      if (pushed) {
+        finished();
+        return false;
+      }
     }
 
     const headBefore = await git(vaultPath, ["rev-parse", "HEAD"]);
@@ -61,7 +83,8 @@ async function runSync(vaultPath: string): Promise<boolean> {
       );
       if (wasConflict) {
         sync.stopped = true;
-        throw new Error(
+        sync.showConflict = true;
+        throw new ConflictError(
           "Sync stopped: your changes conflict with the remote. Fix it in the vault folder with git, then press Sync now.",
         );
       }
@@ -69,13 +92,24 @@ async function runSync(vaultPath: string): Promise<boolean> {
     }
     const headAfter = await git(vaultPath, ["rev-parse", "HEAD"]);
 
-    await git(vaultPath, ["push"]);
-    sync.stopped = false;
-    sync.lastSync = new Date();
+    if (await hasCommitsToPush(vaultPath)) await git(vaultPath, ["push"]);
+    finished();
     return headBefore !== headAfter;
   } finally {
     sync.running = false;
   }
+}
+
+function finished(): void {
+  sync.stopped = false; // the timer syncs again
+  sync.showConflict = false;
+  sync.lastSync = new Date();
+}
+
+/** True when this computer has commits the remote doesn't have yet. */
+async function hasCommitsToPush(vaultPath: string): Promise<boolean> {
+  const count = await git(vaultPath, ["rev-list", "--count", "@{u}..HEAD"]);
+  return Number(count.trim()) > 0;
 }
 
 /** The `origin` remote, split into the URL you see and the token inside it. */

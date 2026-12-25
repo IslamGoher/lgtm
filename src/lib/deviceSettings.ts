@@ -14,6 +14,7 @@ export type DeviceSettings = {
   syncOnClose: boolean;
   syncOnTimer: boolean;
   syncMinutes: number; // how often, when syncOnTimer is on
+  captureHotkey: string; // global hotkey for quick capture, e.g. "Control+Alt+Space"
 };
 
 export const defaultSettings: DeviceSettings = {
@@ -25,6 +26,7 @@ export const defaultSettings: DeviceSettings = {
   syncOnClose: true,
   syncOnTimer: true,
   syncMinutes: 15,
+  captureHotkey: "Control+Alt+Space",
 };
 
 async function settingsPath(): Promise<string> {
