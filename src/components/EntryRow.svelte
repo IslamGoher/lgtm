@@ -1,14 +1,26 @@
 <script lang="ts">
+  import Star from "@lucide/svelte/icons/star";
   import Trash2 from "@lucide/svelte/icons/trash-2";
   import { ask } from "@tauri-apps/plugin-dialog";
-  import { deleteEntry, editEntryText, toggleEntry } from "../lib/pages.svelte";
+  import { openUrl } from "@tauri-apps/plugin-opener";
+  import { parseLinks } from "../lib/links";
+  import {
+    deleteEntry,
+    editEntryText,
+    setPriority,
+    toggleEntry,
+    toggleStar,
+  } from "../lib/pages.svelte";
   import type { Entry, Page } from "../lib/types";
+  import PriorityMenu from "./PriorityMenu.svelte";
 
   type Props = { page: Page; entry: Entry };
   let { page, entry }: Props = $props();
 
   let editing = $state(false);
   let draft = $state("");
+
+  const parts = $derived(parseLinks(entry.text));
 
   function startEdit() {
     draft = entry.text;
@@ -21,10 +33,16 @@
     editEntryText(page, entry, draft);
   }
 
-  function onKeydown(event: KeyboardEvent) {
+  function onEditKeydown(event: KeyboardEvent) {
     if (event.isComposing) return;
     if (event.key === "Enter") finishEdit();
     if (event.key === "Escape") editing = false;
+  }
+
+  function openLink(event: MouseEvent, url: string) {
+    event.preventDefault();
+    event.stopPropagation(); // clicking a link must not start editing
+    openUrl(url);
   }
 
   async function remove() {
@@ -40,9 +58,7 @@
   }
 </script>
 
-<li
-  class="group flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-zinc-50 dark:hover:bg-zinc-900"
->
+<div class="flex min-w-0 flex-1 items-center gap-3 py-1.5 pe-2">
   <input
     type="checkbox"
     class="size-4 shrink-0 accent-blue-600"
@@ -55,23 +71,48 @@
       dir="auto"
       class="min-w-0 flex-1 rounded border border-zinc-300 bg-transparent px-1.5 py-0.5 outline-none focus:border-blue-500 dark:border-zinc-700"
       bind:value={draft}
-      onkeydown={onKeydown}
+      onkeydown={onEditKeydown}
       onblur={finishEdit}
       {@attach focus}
     />
   {:else}
-    <button
+    <div
       dir="auto"
+      role="button"
+      tabindex="0"
       class={[
-        "min-w-0 flex-1 text-start break-words",
+        "min-w-0 flex-1 cursor-text text-start break-words",
         entry.checked && "text-zinc-400 line-through dark:text-zinc-500",
       ]}
-      title="Click to edit"
       onclick={startEdit}
+      onkeydown={(event) => event.key === "Enter" && startEdit()}
     >
-      {entry.text}
-    </button>
+      {#each parts as part, i (i)}{#if part.url}<a
+            href={part.url}
+            title={part.url}
+            class="text-blue-600 hover:underline dark:text-blue-400"
+            onclick={(event) => openLink(event, part.url!)}
+          >
+            {part.text}
+          </a>{:else}{part.text}{/if}{/each}
+    </div>
   {/if}
+
+  <PriorityMenu
+    value={entry.priority}
+    onChange={(priority) => setPriority(page, entry, priority)}
+  />
+
+  <button
+    class={[
+      "shrink-0 hover:text-amber-500",
+      entry.starred ? "text-amber-500" : "text-zinc-400 opacity-0 group-hover:opacity-100",
+    ]}
+    title={entry.starred ? "Remove from Brag" : "Add to Brag"}
+    onclick={() => toggleStar(page, entry)}
+  >
+    <Star size={15} fill={entry.starred ? "currentColor" : "none"} />
+  </button>
 
   <button
     class="shrink-0 text-zinc-400 opacity-0 group-hover:opacity-100 hover:text-red-600"
@@ -80,4 +121,4 @@
   >
     <Trash2 size={15} />
   </button>
-</li>
+</div>

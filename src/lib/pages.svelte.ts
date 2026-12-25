@@ -37,6 +37,26 @@ export async function deleteEntry(page: Page, entry: Entry): Promise<void> {
   await savePage(page);
 }
 
+export async function setPriority(page: Page, entry: Entry, priority: Entry["priority"]) {
+  entry.priority = priority;
+  await savePage(page);
+}
+
+export async function toggleStar(page: Page, entry: Entry): Promise<void> {
+  entry.starred = !entry.starred;
+  await savePage(page);
+}
+
+/** Drag-and-drop: move one entry to the place of another (before it when moving up, after it when moving down). */
+export async function moveEntry(page: Page, movedId: string, targetId: string): Promise<void> {
+  const from = page.entries.findIndex((e) => e.id === movedId);
+  const to = page.entries.findIndex((e) => e.id === targetId);
+  if (from === -1 || to === -1 || from === to) return;
+  const [moved] = page.entries.splice(from, 1);
+  page.entries.splice(to, 0, moved);
+  await savePage(page);
+}
+
 function newTodo(text: string): Entry {
   return {
     id: crypto.randomUUID(),
