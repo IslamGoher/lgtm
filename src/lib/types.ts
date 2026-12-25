@@ -1,0 +1,45 @@
+// The data saved in the vault. See the stage 3 data model.
+
+/** vault.json */
+export type VaultInfo = {
+  version: number;
+};
+
+/** pages/YYYY/MM/YYYY-MM-DD.json — one page per day. */
+export type Page = {
+  date: string; // "2026-12-30", also the page id
+  createdAt: string; // ISO date-time
+  entries: Entry[]; // array order = the order on screen
+  notes: string; // markdown
+};
+
+export type Entry = {
+  id: string;
+  kind: "todo" | "team";
+  text: string;
+  createdAt: string;
+  tagIds: string[];
+  // to-do only
+  checked: boolean;
+  checkedAt: string | null;
+  priority: "high" | "medium" | "low" | null;
+  starred: boolean;
+  reminder: EntryReminder | null;
+  fromRoutine: boolean; // made by the routine, so never copied to the next day
+  movedTo: string | null; // "2026-12-31" when moved to a newer page; shown grey
+  // team only
+  teammateId: string | null;
+};
+
+/** Fires only while the entry is on today's page. */
+export type EntryReminder = {
+  time: string; // "10:00"
+  nagMinutes: number | null;
+  snoozeMinutes: number;
+};
+
+/** Everything the app holds in memory for the open vault. */
+export type VaultData = {
+  path: string;
+  pages: Record<string, Page>; // key = page date
+};
