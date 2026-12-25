@@ -3,12 +3,18 @@
 import { appConfigDir, join } from "@tauri-apps/api/path";
 import { ensureDir, readJson, writeJson } from "./files";
 
+export type Theme = "light" | "dark" | "system";
+
 export type DeviceSettings = {
   vaultPath: string | null;
+  theme: Theme;
+  zoom: number; // 1 = 100%
 };
 
-const defaults: DeviceSettings = {
+export const defaultSettings: DeviceSettings = {
   vaultPath: null,
+  theme: "system",
+  zoom: 1,
 };
 
 async function settingsPath(): Promise<string> {
@@ -17,7 +23,7 @@ async function settingsPath(): Promise<string> {
 
 export async function loadDeviceSettings(): Promise<DeviceSettings> {
   const saved = await readJson<Partial<DeviceSettings>>(await settingsPath(), {});
-  return { ...defaults, ...saved };
+  return { ...defaultSettings, ...saved };
 }
 
 export async function saveDeviceSettings(settings: DeviceSettings): Promise<void> {

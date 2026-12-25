@@ -1,85 +1,53 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { homeDir } from "@tauri-apps/api/path";
-  import { ask, open } from "@tauri-apps/plugin-dialog";
-  import {
-    loadDeviceSettings,
-    saveDeviceSettings,
-    type DeviceSettings,
-  } from "./lib/deviceSettings";
-  import { createVault, isVault, loadVault } from "./lib/vault";
-  import type { VaultData } from "./lib/types";
+  import Sidebar from "./components/Sidebar.svelte";
+  import { app, startApp, updateSettings, type Screen } from "./lib/state.svelte";
+  import { applyTheme } from "./lib/theme";
+  import { applyZoom, zoomFromKey } from "./lib/zoom";
+  import ComingSoon from "./screens/ComingSoon.svelte";
+  import Settings from "./screens/Settings.svelte";
   import Welcome from "./screens/Welcome.svelte";
 
-  let status = $state<"loading" | "welcome" | "ready">("loading");
-  let error = $state<string | null>(null);
-  let vault = $state<VaultData | null>(null);
-  let settings: DeviceSettings = { vaultPath: null };
+  // Screens that are not built yet, and the step that builds them.
+  const comingSoon: Record<Exclude<Screen, "settings">, { title: string; step: string }> = {
+    today: { title: "Today", step: "6.3" },
+    reminders: { title: "Reminders", step: "6.8" },
+    search: { title: "Search", step: "6.10" },
+    brag: { title: "Brag", step: "6.11" },
+    team: { title: "Team", step: "6.15" },
+    documents: { title: "Documents", step: "6.12" },
+    routine: { title: "Routine", step: "6.5" },
+    tags: { title: "Tags", step: "6.4" },
+  };
 
-  onMount(async () => {
-    try {
-      settings = await loadDeviceSettings();
-    } catch (e) {
-      error = errorMessage(e);
-    }
-    if (settings.vaultPath) await openVault(settings.vaultPath);
-    else status = "welcome";
+  onMount(startApp);
+
+  $effect(() => applyTheme(app.settings.theme));
+  $effect(() => {
+    applyZoom(app.settings.zoom);
   });
 
-  async function openVault(path: string) {
-    try {
-      vault = await loadVault(path);
-      error = null;
-      status = "ready";
-    } catch (e) {
-      error = errorMessage(e);
-      status = "welcome";
-    }
-  }
-
-  async function chooseVault() {
-    const path = await open({ directory: true, title: "Choose your vault folder" });
-    if (!path) return;
-
-    try {
-      if (!path.startsWith(await homeDir())) {
-        error = "Please choose a folder inside your home folder.";
-        return;
-      }
-      if (!(await isVault(path))) {
-        const yes = await ask(`Create a new lgtm vault in this folder?\n\n${path}`, {
-          title: "New vault",
-          kind: "info",
-        });
-        if (!yes) return;
-        await createVault(path);
-      }
-      settings.vaultPath = path;
-      await saveDeviceSettings(settings);
-    } catch (e) {
-      error = errorMessage(e);
-      return;
-    }
-    await openVault(path);
-  }
-
-  function errorMessage(e: unknown): string {
-    return e instanceof Error ? e.message : String(e);
+  function onKeydown(event: KeyboardEvent) {
+    const zoom = zoomFromKey(app.settings.zoom, event);
+    if (zoom === null) return;
+    event.preventDefault();
+    updateSettings({ zoom });
   }
 </script>
 
-{#if status === "welcome"}
-  <Welcome {error} onChoose={chooseVault} />
-{:else if status === "ready" && vault}
-  <!-- Temporary screen until step 6.2 adds the sidebar and real screens. -->
-  <main class="flex h-screen items-center justify-center bg-zinc-50 p-8 text-zinc-900">
-    <div class="text-center">
-      <h1 class="text-3xl font-semibold tracking-tight">lgtm</h1>
-      <p dir="auto" class="mt-3 text-zinc-600">Vault: {vault.path}</p>
-      <p class="mt-1 text-sm text-zinc-500">Pages: {Object.keys(vault.pages).length}</p>
-      <button class="mt-6 text-sm text-blue-600 hover:underline" onclick={chooseVault}>
-        Choose another folder
-      </button>
-    </div>
-  </main>
+<svelte:window onkeydown={onKeydown} />
+
+{#if app.status === "welcome"}
+  <Welcome />
+{:else if app.status === "ready"}
+  <div class="flex h-screen">
+    <Sidebar />
+    <main class="flex-1 overflow-y-auto">
+      {#if app.screen === "settings"}
+        <Settings />
+      {:else}
+        <ComingSoon {...comingSoon[app.screen]} />
+      {/if}
+    </main>
+  </div>
 {/if}
