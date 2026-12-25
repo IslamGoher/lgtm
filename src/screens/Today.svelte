@@ -1,8 +1,11 @@
 <script lang="ts">
   import GripVertical from "@lucide/svelte/icons/grip-vertical";
+  import Trash2 from "@lucide/svelte/icons/trash-2";
+  import { ask } from "@tauri-apps/plugin-dialog";
   import EntryRow from "../components/EntryRow.svelte";
+  import NotesEditor from "../components/NotesEditor.svelte";
   import { formatPageDate, todayKey } from "../lib/dates";
-  import { addTodo, moveEntry } from "../lib/pages.svelte";
+  import { addTodo, deletePage, moveEntry, setNotes } from "../lib/pages.svelte";
   import { app } from "../lib/state.svelte";
 
   const date = todayKey();
@@ -43,10 +46,30 @@
   function onDragEnd() {
     handlePressedId = draggedId = overId = null;
   }
+
+  async function removePage() {
+    if (!page) return;
+    const yes = await ask(
+      `Delete the page for ${formatPageDate(date)}?\n\nAll its to-dos and notes will be deleted.`,
+      { title: "Delete page", kind: "warning" },
+    );
+    if (yes) await deletePage(page);
+  }
 </script>
 
 <div class="mx-auto max-w-3xl p-8">
-  <h1 class="text-2xl font-semibold tracking-tight">{formatPageDate(date)}</h1>
+  <div class="flex items-center justify-between gap-4">
+    <h1 class="text-2xl font-semibold tracking-tight">{formatPageDate(date)}</h1>
+    {#if page}
+      <button
+        class="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-red-600 dark:hover:bg-zinc-800"
+        title="Delete page"
+        onclick={removePage}
+      >
+        <Trash2 size={16} />
+      </button>
+    {/if}
+  </div>
 
   <section class="mt-8">
     <h2 class="ps-6 text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
@@ -91,4 +114,19 @@
       onkeydown={onAddKeydown}
     />
   </section>
+
+  {#if page}
+    <section class="mt-10">
+      <h2
+        class="mb-2 ps-6 text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400"
+      >
+        Notes
+      </h2>
+      <div class="ps-6">
+        {#key page.date}
+          <NotesEditor value={page.notes} onChange={(notes) => page && setNotes(page, notes)} />
+        {/key}
+      </div>
+    </section>
+  {/if}
 </div>

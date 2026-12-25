@@ -19,6 +19,12 @@
     "@tauri-apps/plugin-dialog": "^2.9.0",
     "@tauri-apps/plugin-fs": "^2.8.0",
     "@tauri-apps/plugin-opener": "^2",
+    "@tiptap/core": "^3.35.3",
+    "@tiptap/extension-list": "^3.35.3",
+    "@tiptap/extensions": "^3.35.3",
+    "@tiptap/markdown": "^3.35.3",
+    "@tiptap/pm": "^3.35.3",
+    "@tiptap/starter-kit": "^3.35.3",
     "bits-ui": "^2.24.3"
   },
   "devDependencies": {

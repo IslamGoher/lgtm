@@ -13,3 +13,54 @@ html.dark {
 body {
   @apply bg-white text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
 }
+
+/* Notes and documents (TipTap editor content). */
+.notes h1 {
+  @apply mt-4 mb-2 text-xl font-semibold;
+}
+.notes h2 {
+  @apply mt-4 mb-1.5 text-lg font-semibold;
+}
+.notes h3 {
+  @apply mt-3 mb-1 font-semibold;
+}
+.notes p {
+  @apply my-1.5;
+}
+.notes ul {
+  @apply my-1.5 list-disc ps-6;
+}
+.notes ol {
+  @apply my-1.5 list-decimal ps-6;
+}
+.notes ul[data-type="taskList"] {
+  @apply list-none ps-1;
+}
+.notes ul[data-type="taskList"] li {
+  @apply flex items-start gap-2;
+}
+.notes ul[data-type="taskList"] li > label {
+  @apply mt-1;
+}
+.notes ul[data-type="taskList"] li > label input {
+  @apply size-4 accent-blue-600;
+}
+.notes ul[data-type="taskList"] li > div {
+  @apply flex-1;
+}
+.notes hr {
+  @apply my-4 border-zinc-200 dark:border-zinc-800;
+}
+.notes a {
+  @apply text-blue-600 underline dark:text-blue-400;
+}
+.notes blockquote {
+  @apply border-s-2 border-zinc-300 ps-3 text-zinc-500 dark:border-zinc-700 dark:text-zinc-400;
+}
+.notes code {
+  @apply rounded bg-zinc-100 px-1 font-mono text-sm dark:bg-zinc-800;
+}
+.notes p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  @apply pointer-events-none float-start h-0 text-zinc-400;
+}

@@ -1,5 +1,13 @@
 import { join } from "@tauri-apps/api/path";
-import { exists, mkdir, readDir, readTextFile, rename, writeTextFile } from "@tauri-apps/plugin-fs";
+import {
+  exists,
+  mkdir,
+  readDir,
+  readTextFile,
+  remove,
+  rename,
+  writeTextFile,
+} from "@tauri-apps/plugin-fs";
 
 /** Read a JSON file. Returns `fallback` when the file does not exist. */
 export async function readJson<T>(path: string, fallback: T): Promise<T> {
@@ -33,6 +41,18 @@ export function writeJson(path: string, data: unknown): Promise<void> {
     });
   lastWrite.set(path, write);
   return write;
+}
+
+/** Delete a file. Waits for any write to it that is still running, so that write cannot bring it back. */
+export function removeFile(path: string): Promise<void> {
+  const previous = lastWrite.get(path) ?? Promise.resolve();
+  const removal = previous
+    .catch(() => {})
+    .then(async () => {
+      if (await exists(path)) await remove(path);
+    });
+  lastWrite.set(path, removal);
+  return removal;
 }
 
 /** Create a folder (and its parents). Does nothing if it already exists. */

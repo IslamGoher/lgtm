@@ -1,7 +1,7 @@
 // Actions on pages and their entries. Each change updates memory first, then saves that page's file.
-import { join } from "@tauri-apps/api/path";
+import { dirname, join } from "@tauri-apps/api/path";
 import { todayKey } from "./dates";
-import { ensureDir, writeJson } from "./files";
+import { ensureDir, removeFile, writeJson } from "./files";
 import { app, showError } from "./state.svelte";
 import type { Entry, Page } from "./types";
 
@@ -57,6 +57,23 @@ export async function moveEntry(page: Page, movedId: string, targetId: string): 
   await savePage(page);
 }
 
+export async function setNotes(page: Page, notes: string): Promise<void> {
+  if (notes === page.notes) return;
+  page.notes = notes;
+  await savePage(page);
+}
+
+/** Delete a whole page: from memory and its file. */
+export async function deletePage(page: Page): Promise<void> {
+  if (!app.vault) return;
+  delete app.vault.pages[page.date];
+  try {
+    await removeFile(await pageFilePath(page.date));
+  } catch (e) {
+    showError(e);
+  }
+}
+
 function newTodo(text: string): Entry {
   return {
     id: crypto.randomUUID(),
@@ -75,14 +92,19 @@ function newTodo(text: string): Entry {
   };
 }
 
-/** Save one page to pages/YYYY/MM/YYYY-MM-DD.json. */
+/** pages/YYYY/MM/YYYY-MM-DD.json inside the vault. */
+async function pageFilePath(date: string): Promise<string> {
+  const [year, month] = date.split("-");
+  return join(app.vault!.path, "pages", year, month, `${date}.json`);
+}
+
+/** Save one page to its file. Skips pages that were deleted (e.g. a late notes save). */
 async function savePage(page: Page): Promise<void> {
-  if (!app.vault) return;
+  if (!app.vault?.pages[page.date]) return;
   try {
-    const [year, month] = page.date.split("-");
-    const dir = await join(app.vault.path, "pages", year, month);
-    await ensureDir(dir);
-    await writeJson(await join(dir, `${page.date}.json`), $state.snapshot(page));
+    const path = await pageFilePath(page.date);
+    await ensureDir(await dirname(path));
+    await writeJson(path, $state.snapshot(page));
   } catch (e) {
     showError(e);
   }
