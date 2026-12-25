@@ -33,12 +33,13 @@ Last updated: 2026-12-26.
 | 6.7    | Tray + quick capture (6.7b–h)                     | ✅ Done                           |
 | 6.8    | Reminders (6.8a, 6.8a-2, 6.8b, 6.8c)              | ✅ Done                           |
 | 6.9    | `lgtm --capture` + GNOME shortcut                 | ⏭ Skipped, deferred to about 6.16 |
-| **M4** | **Find & share**                                  | 🔄 In progress                    |
+| **M4** | **Find & share**                                  | ✅ Done                           |
 | 6.10   | Search / History                                  | ✅ Done                           |
-| 6.11   | Brag                                              | ⬜                                |
-| 6.12   | Documents                                         | ⬜                                |
-| 6.13   | Copy search results to a document                 | ⬜                                |
-| 6.14   | Export: PDF and Markdown                          | ⬜                                |
+| 6.11   | Brag                                              | ✅ Done                           |
+| 6.12   | Documents                                         | ✅ Done                           |
+| 6.12b  | `createdAt` + `updatedAt` on every item           | ✅ Done                           |
+| 6.13   | Copy search results to a document                 | ✅ Done                           |
+| 6.14   | Export: PDF and Markdown                          | ✅ Done                           |
 | **M5** | **Team**                                          | ⬜                                |
 | 6.15   | Team                                              | ⬜                                |
 | 6.16   | Release builds                                    | ⬜                                |
@@ -129,36 +130,60 @@ Last updated: 2026-12-26.
 - **Open a page:** the Today layout with a **← Back** link. You can check, edit, move and delete to-dos and edit notes. "Add a to-do" shows only on today's page. The grey "Moved to …" label shows here.
 - No new dependencies: it reads the pages in memory. Code: `src/lib/search.ts` (plain logic), `src/screens/Search.svelte`, and `Today.svelte` now takes an `openDate`.
 
-**6.11 Brag**
+**6.11 Brag** ✅
 
-- All starred to-dos, newest first (`createdAt`).
-- Default date filter: the current year. Filters: from / to, tag, text.
+- All starred to-dos, newest first (`createdAt`). Each row: text, tags, a green ✓ when done, the page date (with the year when it isn't this year), and a ★ button to remove it from Brag.
+- Default date filter: the current year (by page date). Filters: from / to, tag (removed tags included), text. **Clear** goes back to this year.
 - Skips the grey "moved" copies, so a to-do isn't shown twice.
-- Export prints all filtered results, not only the ones on screen.
-- Load more (50). Tests: brag date filtering.
+- Click a row to open its page, with **← Back to Brag**.
+- Export (6.14) prints all filtered results, not only the ones on screen.
+- **Copy to document** (added with 6.13): copies all filtered to-dos as a checklist, `- [x] Shipped billing #review (Dec 25, 2026)`. A new document is named "Brag document <year>": the year of From (or To, or today). Stars stay as they are.
+- Load more (50). Tests: `src/lib/brag.test.ts` (starred only, moved copies, date range, text and tag).
+- Code: `src/lib/brag.ts` (plain logic), `src/screens/Brag.svelte`. `Today.svelte` got a `backTo` prop for the Back label.
 
-**6.12 Documents**
+**6.12 Documents** ✅
 
-- Create, edit, delete documents with the full TipTap toolbar (bold, italic, heading, list, checkbox, divider, image by URL).
-- Images are shown by URL only (`![](url)`). No image files in the vault.
-- File names: `documents/2026-12-30_1015 Team review.md`. The `id` is in the frontmatter, so renaming changes only the title part.
+- Create, edit, delete documents with the full TipTap toolbar (bold, italic, heading, list, checkbox, divider, image by URL). Saves 0.5 s after typing stops. Delete asks first.
+- List: last edited first, "Edited <date>", Load more (50). A new document opens with the cursor in the title.
+- Images are shown by URL only (`![](https://…)`). No image files in the vault. Package: `@tiptap/extension-image` (also shows images in page notes).
+- File names: `documents/2026-12-30_1015 Team review.md` (local time it was created). `\ / : * ? " < > |` are removed; " (2)" is added if the name is taken. The `id`, `title`, `createdAt`, `updatedAt` are in the frontmatter, so renaming changes only the title part.
+- A `.md` file without that frontmatter (e.g. a README) is skipped.
+- **An empty document (no title, no text) has no file.** New document makes it in memory only; it is saved once you type a title or text. Leaving it empty drops it from the list; erasing everything removes its file.
+- Code: `src/lib/documents.ts` (plain logic), `src/lib/documents.svelte.ts` (actions), `src/screens/Documents.svelte`, `src/components/DocumentEditor.svelte`. `NotesEditor` got `images` and `placeholder` props; `files.ts` got `writeText`, `moveFile`, `listMarkdownFiles`.
 
-**6.13 Copy search results to a document**
+**6.12b createdAt + updatedAt on every item** ✅
 
-- Copy the Search results into a new or existing document.
+- Page, Entry, Reminder, Tag, Routine and RoutineTodo now have both (Document already had them). Teammate gets them in 6.15.
+- Every action that changes an item sets its `updatedAt` (`touch` in `dates.ts`). `savePage` sets the page's `updatedAt` on every save.
+- Old files: `loadVault` fills missing dates in memory (`updatedAt` = `createdAt`; tags, reminders and routine use the time the vault was opened). The file gets them on its next save.
+- The test files' sample objects got the new fields (approved).
 
-**6.14 Export: PDF and Markdown**
+**6.13 Copy search results to a document** ✅
 
-- PDF: a print-friendly layout and the system print dialog ("Save as PDF"). No JavaScript PDF library, so Arabic stays correct.
-- Markdown: save as a `.md` file.
-- For documents, Brag and the Team → person view.
+- **Copy to document** on Search (when there are results): **New document**, or add to the end of an existing one (last edited first). Copies all results, not only the 50 on screen.
+- Markdown: each page is a `## <date>` heading, then its to-dos as a checklist (`- [x]` when done) with tags as `#tag` (spaces → `-`), then `Notes: <line>`. While searching: the matching to-dos and notes line. History (no text or tag): all to-dos of each page, no notes. Moved copies are skipped; pages with nothing left are skipped.
+- New document title: `Search: billing #review`, `Dec 1, 2026 – Dec 26, 2026`, `From …`, `Until …`, or `All pages`.
+- You stay on Search and see "Copied to “<title>”." for 4 s.
+- Code: `resultsMarkdown` and `resultsTitle` in `src/lib/search.ts`, `src/components/CopyToDocument.svelte`, `createDocument(title, content)` and `appendToDocument` in `documents.svelte.ts`, `formatDate` in `dates.ts`.
+
+**6.14 Export: PDF and Markdown** ✅
+
+- **Export** menu (`src/components/ExportMenu.svelte`) on an open document and on Brag: **Save as PDF…** and **Save as Markdown…**. Team → person view gets it in 6.15.
+- PDF: `window.print()` opens the system print dialog ("Print to File"). While printing: light colors, and the sidebar, toasts, errors, editor toolbar and buttons are hidden (`print:hidden`). The page grows to full height, so long pages print whole. Brag prints a print-only list of all filtered to-dos under "Brag document <year>". No JavaScript PDF library, so Arabic stays correct.
+- Known limit: the Linux print dialog suggests `output.pdf`, not the title (WebKitGTK ignores the page title; changing it needs Rust).
+- Known limit: with no default printer, the dialog selects "Print to LPR"; pressing Print then fails with `lpr: Error - No default destination.` and makes no PDF. Pick "Print to File" first.
+- Known limit, now worked around by the user: pick "Print to File" in the dialog (it then saves fine).
+- **Look (after 6.14), all in `app.css`:** dark mode is a softer blue-grey and light mode a pale blue (page `#f3f7fc`, sidebar `#e9f0f9`); both give the zinc colors new values, on screen only. The `dark:` variant is screen-only too, so printing is always light and no JS switches the theme for print (fixes: Esc in the print dialog left the app in light mode).
+- **Startup:** the main window starts hidden (`"visible": false` in `tauri.conf.json`); `startApp` shows it once the saved theme is applied, so there is no transparent or white flash.
+- Markdown: a save dialog with `<title>.md`, then `# <title>` and the content (no frontmatter). Written straight to the chosen file, because the dialog allows only that path (no temp file).
+- Code: `src/lib/export.ts` (`printToPdf`, `saveMarkdown`).
 - docx is skipped for now (Word can open PDFs).
 
 ### M5: Team
 
 **6.15 Team**
 
-- Teammates screen: add, rename, remove (a removed teammate stays on old notes). Saved in `teammates.json`.
+- Teammates screen: add, rename, remove (a removed teammate stays on old notes). Saved in `teammates.json`, each with `createdAt` and `updatedAt`.
 - The Team section on pages: team notes, each with a teammate picked with `@`.
 - Team → person view: all notes for one teammate, with filters and export.
 - A To-do / Team switch in quick capture.

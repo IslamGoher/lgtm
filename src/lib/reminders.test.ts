@@ -43,6 +43,8 @@ describe("isReminderDue", () => {
     nagMinutes: null,
     snoozeMinutes: 60,
     done: false,
+    createdAt: "2026-12-20T08:00:00.000Z",
+    updatedAt: "2026-12-20T08:00:00.000Z",
   };
   const due = reminderTime("2026-12-31", "10:00");
 

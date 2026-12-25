@@ -1,7 +1,7 @@
 <script lang="ts">
   import Trash2 from "@lucide/svelte/icons/trash-2";
   import { ask } from "@tauri-apps/plugin-dialog";
-  import { updateRoutine } from "../lib/routine.svelte";
+  import { updateRoutine, updateRoutineTodo } from "../lib/routine.svelte";
   import type { RoutineTodo } from "../lib/types";
   import PriorityMenu from "./PriorityMenu.svelte";
   import ReminderPicker from "./ReminderPicker.svelte";
@@ -23,7 +23,7 @@
     if (!editing) return;
     editing = false;
     const text = draft.trim();
-    if (text && text !== todo.text) updateRoutine(() => (todo.text = text));
+    if (text && text !== todo.text) updateRoutineTodo(todo, () => (todo.text = text));
   }
 
   function onEditKeydown(event: KeyboardEvent) {
@@ -33,7 +33,7 @@
   }
 
   function toggleTag(tagId: string) {
-    updateRoutine(() => {
+    updateRoutineTodo(todo, () => {
       todo.tagIds = todo.tagIds.includes(tagId)
         ? todo.tagIds.filter((id) => id !== tagId)
         : [...todo.tagIds, tagId];
@@ -81,12 +81,12 @@
   <TagLabels tagIds={todo.tagIds} />
   <ReminderPicker
     value={todo.reminder ?? null}
-    onChange={(reminder) => updateRoutine(() => (todo.reminder = reminder))}
+    onChange={(reminder) => updateRoutineTodo(todo, () => (todo.reminder = reminder))}
   />
   <TagPicker selectedIds={todo.tagIds} onToggle={toggleTag} />
   <PriorityMenu
     value={todo.priority}
-    onChange={(priority) => updateRoutine(() => (todo.priority = priority))}
+    onChange={(priority) => updateRoutineTodo(todo, () => (todo.priority = priority))}
   />
   <button
     class="shrink-0 text-zinc-400 opacity-0 group-hover:opacity-100 hover:text-red-600"

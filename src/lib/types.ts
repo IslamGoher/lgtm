@@ -9,6 +9,7 @@ export type VaultInfo = {
 export type Page = {
   date: string; // "2026-12-30", also the page id
   createdAt: string; // ISO date-time
+  updatedAt: string; // set on every save of the page
   entries: Entry[]; // array order = the order on screen
   notes: string; // markdown
 };
@@ -18,6 +19,7 @@ export type Entry = {
   kind: "todo" | "team";
   text: string;
   createdAt: string;
+  updatedAt: string;
   tagIds: string[];
   // to-do only
   checked: boolean;
@@ -44,6 +46,8 @@ export type Reminder = EntryReminder & {
   id: string;
   text: string;
   date: string; // "2026-12-31"
+  createdAt: string;
+  updatedAt: string;
 };
 
 /** tags.json — a list of tags. A removed tag is hidden from pickers but stays on old entries. */
@@ -52,6 +56,8 @@ export type Tag = {
   name: string;
   color: TagColor;
   removed: boolean;
+  createdAt: string;
+  updatedAt: string;
 };
 
 export const TAG_COLORS = [
@@ -72,6 +78,8 @@ export type Routine = {
   copyUnchecked: boolean; // move unchecked hand-added to-dos from the last page
   todos: RoutineTodo[];
   notes: string; // markdown, e.g. headings to fill in
+  createdAt: string;
+  updatedAt: string;
 };
 
 export type RoutineTodo = {
@@ -80,6 +88,18 @@ export type RoutineTodo = {
   priority: Entry["priority"];
   tagIds: string[];
   reminder?: EntryReminder | null; // copied to each day's page; missing in older routine.json files
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** documents/2026-12-30_1015 Team review.md — frontmatter (id, title, dates), then the Markdown. */
+export type Document = {
+  id: string;
+  title: string; // "" shows as "Untitled"
+  createdAt: string; // ISO date-time; also the date and time in the file name
+  updatedAt: string;
+  content: string; // markdown
+  fileName: string; // not saved: the file's name now, e.g. "2026-12-30_1015 Team review.md"
 };
 
 /** Everything the app holds in memory for the open vault. */
@@ -89,4 +109,5 @@ export type VaultData = {
   tags: Tag[];
   routine: Routine;
   reminders: Reminder[];
+  documents: Document[];
 };

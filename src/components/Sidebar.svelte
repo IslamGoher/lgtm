@@ -46,7 +46,7 @@
 {/snippet}
 
 <nav
-  class="flex w-52 shrink-0 flex-col gap-0.5 border-r border-zinc-200 bg-zinc-50 p-3 select-none dark:border-zinc-800 dark:bg-zinc-900"
+  class="flex w-52 shrink-0 flex-col gap-0.5 border-r border-zinc-200 bg-zinc-50 p-3 select-none print:hidden dark:border-zinc-800 dark:bg-zinc-900"
 >
   <div class="mb-3 px-2.5 pt-1 text-lg font-semibold tracking-tight">lgtm</div>
 

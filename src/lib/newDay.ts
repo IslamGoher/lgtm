@@ -2,15 +2,18 @@
 import type { Entry, Page, Routine } from "./types";
 
 export function emptyRoutine(): Routine {
-  return { days: [], copyUnchecked: true, todos: [], notes: "" };
+  const now = new Date().toISOString();
+  return { days: [], copyUnchecked: true, todos: [], notes: "", createdAt: now, updatedAt: now };
 }
 
 export function newTodo(text: string): Entry {
+  const now = new Date().toISOString();
   return {
     id: crypto.randomUUID(),
     kind: "todo",
     text,
-    createdAt: new Date().toISOString(),
+    createdAt: now,
+    updatedAt: now,
     tagIds: [],
     checked: false,
     checkedAt: null,
@@ -67,7 +70,8 @@ export function routinePage(
 
   const entries = [...routineTodos, ...moved];
   if (entries.length === 0 && !routine.notes) return null;
-  return { date, createdAt: new Date().toISOString(), entries, notes: routine.notes };
+  const now = new Date().toISOString();
+  return { date, createdAt: now, updatedAt: now, entries, notes: routine.notes };
 }
 
 /** The same to-do with a new id, ready for the new page. Its reminder rings again there. */

@@ -6,6 +6,7 @@
 import { join } from "@tauri-apps/api/path";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { onAction, registerActionTypes, sendNotification } from "@tauri-apps/plugin-notification";
+import { touch } from "./dates";
 import { writeJson } from "./files";
 import { savePage } from "./pages.svelte";
 import { isDue, isReminderDue, nextRing } from "./reminders";
@@ -115,6 +116,7 @@ export function snooze(id: string, reminder: EntryReminder): void {
 /** Stop: no more rings for this to-do on this page. Saved, so a restart doesn't ring it again. */
 export async function stop(page: Page, entry: Entry): Promise<void> {
   entry.reminder!.done = true;
+  touch(entry);
   stopRinging(entry.id);
   await savePage(page);
 }
@@ -126,6 +128,7 @@ export async function setReminder(
   reminder: EntryReminder | null,
 ): Promise<void> {
   entry.reminder = reminder;
+  touch(entry);
   forget(entry.id);
   await savePage(page);
 }
@@ -139,7 +142,15 @@ export async function addReminder(
 ): Promise<void> {
   text = text.trim();
   if (!text || !date || !reminder.time || !app.vault) return;
-  app.vault.reminders.push({ id: crypto.randomUUID(), text, date, ...reminder });
+  const now = new Date().toISOString();
+  app.vault.reminders.push({
+    id: crypto.randomUUID(),
+    text,
+    date,
+    ...reminder,
+    createdAt: now,
+    updatedAt: now,
+  });
   await saveReminders();
 }
 
@@ -147,6 +158,7 @@ export async function editReminderText(reminder: Reminder, text: string): Promis
   text = text.trim();
   if (!text || text === reminder.text) return;
   reminder.text = text;
+  touch(reminder);
   await saveReminders();
 }
 
@@ -157,6 +169,7 @@ export async function setReminderTime(
   { time, nagMinutes, snoozeMinutes, done }: EntryReminder,
 ): Promise<void> {
   Object.assign(reminder, { date, time, nagMinutes, snoozeMinutes, done });
+  touch(reminder);
   forget(reminder.id);
   await saveReminders();
 }
@@ -164,6 +177,7 @@ export async function setReminderTime(
 /** Stop a ringing reminder: it is done. */
 export async function stopReminder(reminder: Reminder): Promise<void> {
   reminder.done = true;
+  touch(reminder);
   stopRinging(reminder.id);
   await saveReminders();
 }

@@ -24,8 +24,16 @@
     const text = newText.trim();
     newText = "";
     if (!text) return;
+    const now = new Date().toISOString();
     updateRoutine((r) =>
-      r.todos.push({ id: crypto.randomUUID(), text, priority: null, tagIds: [] }),
+      r.todos.push({
+        id: crypto.randomUUID(),
+        text,
+        priority: null,
+        tagIds: [],
+        createdAt: now,
+        updatedAt: now,
+      }),
     );
   }
 </script>

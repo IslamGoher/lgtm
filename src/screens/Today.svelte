@@ -10,8 +10,9 @@
   import { addTodo, deletePage, moveEntry, setNotes } from "../lib/pages.svelte";
   import { app } from "../lib/state.svelte";
 
-  type Props = { openDate?: string; onBack?: () => void };
-  let { openDate, onBack }: Props = $props();
+  // backTo names the screen in the "Back to …" button, e.g. "search" or "Brag".
+  type Props = { openDate?: string; onBack?: () => void; backTo?: string };
+  let { openDate, onBack, backTo = "search" }: Props = $props();
 
   // $derived, so the Today screen moves to the new day at midnight.
   const date = $derived(openDate ?? app.today);
@@ -72,7 +73,7 @@
       class="mb-4 flex items-center gap-1.5 text-sm text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
       onclick={onBack}
     >
-      <ArrowLeft size={14} /> Back to search
+      <ArrowLeft size={14} /> Back to {backTo}
     </button>
   {/if}
 

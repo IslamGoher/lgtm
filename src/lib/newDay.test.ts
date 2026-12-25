@@ -4,9 +4,11 @@ import type { Entry, Page, Routine } from "./types";
 
 // 2026-12-28 is a Monday (weekday 1).
 const MONDAY = "2026-12-28";
+const DATES = { createdAt: "2026-12-20T08:00:00.000Z", updatedAt: "2026-12-20T08:00:00.000Z" };
 
 function page(date: string, entries: Entry[]): Page {
-  return { date, createdAt: `${date}T08:00:00.000Z`, entries, notes: "" };
+  const at = `${date}T08:00:00.000Z`;
+  return { date, createdAt: at, updatedAt: at, entries, notes: "" };
 }
 
 function routine(change: Partial<Routine>): Routine {
@@ -17,7 +19,7 @@ describe("routinePage", () => {
   it("returns null on a day the routine doesn't run", () => {
     const r = routine({
       days: [2],
-      todos: [{ id: "r1", text: "Standup", priority: null, tagIds: [] }],
+      todos: [{ id: "r1", text: "Standup", priority: null, tagIds: [], ...DATES }],
     });
     expect(routinePage(MONDAY, r, undefined)).toBeNull();
   });
@@ -28,7 +30,7 @@ describe("routinePage", () => {
 
   it("creates the page with the routine's to-dos and notes", () => {
     const r = routine({
-      todos: [{ id: "r1", text: "Standup", priority: "high", tagIds: ["t1"] }],
+      todos: [{ id: "r1", text: "Standup", priority: "high", tagIds: ["t1"], ...DATES }],
       notes: "## What went well\n",
     });
     const result = routinePage(MONDAY, r, undefined)!;
@@ -51,7 +53,9 @@ describe("routinePage", () => {
     const fromRoutine = { ...newTodo("Old standup"), fromRoutine: true };
     const alreadyMoved = { ...newTodo("Moved before"), movedTo: "2026-12-26" };
     const last = page("2026-12-25", [open, done, fromRoutine, alreadyMoved]);
-    const r = routine({ todos: [{ id: "r1", text: "Standup", priority: null, tagIds: [] }] });
+    const r = routine({
+      todos: [{ id: "r1", text: "Standup", priority: null, tagIds: [], ...DATES }],
+    });
 
     const result = routinePage(MONDAY, r, last)!;
 

@@ -55,6 +55,16 @@ export function formatMonth(key: string): string {
   });
 }
 
+/** "2026-12-30" → "Dec 30, 2026" (in the system's language format). */
+export function formatDate(key: string): string {
+  const [year, month, day] = key.split("-").map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
 /** "2026-12-30" → "Wed, Dec 30" (in the system's language format). */
 export function formatShortDate(key: string): string {
   const [year, month, day] = key.split("-").map(Number);
@@ -63,4 +73,9 @@ export function formatShortDate(key: string): string {
     day: "numeric",
     month: "short",
   });
+}
+
+/** Set `updatedAt` to now. Call it when a saved item changes. */
+export function touch(item: { updatedAt: string }): void {
+  item.updatedAt = new Date().toISOString();
 }

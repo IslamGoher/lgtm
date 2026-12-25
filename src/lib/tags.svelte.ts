@@ -1,5 +1,6 @@
 // Tags: create, rename, recolor, remove. Saved in tags.json in the vault.
 import { join } from "@tauri-apps/api/path";
+import { touch } from "./dates";
 import { writeJson } from "./files";
 import { app, showError } from "./state.svelte";
 import type { Tag, TagColor } from "./types";
@@ -62,8 +63,17 @@ export async function createTag(name: string, color: TagColor): Promise<string |
   if (sameName) {
     sameName.removed = false;
     sameName.color = color;
+    touch(sameName);
   } else {
-    app.vault.tags.push({ id: crypto.randomUUID(), name, color, removed: false });
+    const now = new Date().toISOString();
+    app.vault.tags.push({
+      id: crypto.randomUUID(),
+      name,
+      color,
+      removed: false,
+      createdAt: now,
+      updatedAt: now,
+    });
   }
   await saveTags();
   return null;
@@ -76,18 +86,21 @@ export async function renameTag(tag: Tag, name: string): Promise<string | null> 
   const taken = activeTags().some((other) => other.id !== tag.id && sameText(other.name, name));
   if (taken) return `The tag "${name}" already exists.`;
   tag.name = name;
+  touch(tag);
   await saveTags();
   return null;
 }
 
 export async function setTagColor(tag: Tag, color: TagColor): Promise<void> {
   tag.color = color;
+  touch(tag);
   await saveTags();
 }
 
 /** Hide a tag from pickers. It stays on the entries that already have it. */
 export async function removeTag(tag: Tag): Promise<void> {
   tag.removed = true;
+  touch(tag);
   await saveTags();
 }
 

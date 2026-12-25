@@ -27,7 +27,9 @@
   import { applyTheme } from "./lib/theme";
   import { startToday } from "./lib/routine.svelte";
   import { applyZoom, zoomFromKey } from "./lib/zoom";
+  import Brag from "./screens/Brag.svelte";
   import ComingSoon from "./screens/ComingSoon.svelte";
+  import Documents from "./screens/Documents.svelte";
   import Reminders from "./screens/Reminders.svelte";
   import Routine from "./screens/Routine.svelte";
   import Search from "./screens/Search.svelte";
@@ -38,12 +40,13 @@
 
   // Screens that are not built yet, and the step that builds them.
   const comingSoon: Record<
-    Exclude<Screen, "settings" | "today" | "tags" | "routine" | "reminders" | "search">,
+    Exclude<
+      Screen,
+      "settings" | "today" | "tags" | "routine" | "reminders" | "search" | "brag" | "documents"
+    >,
     { title: string; step: string }
   > = {
-    brag: { title: "Brag", step: "6.11" },
     team: { title: "Team", step: "6.15" },
-    documents: { title: "Documents", step: "6.12" },
   };
 
   onMount(() => {
@@ -114,12 +117,13 @@
   <Welcome />
 {:else if app.status === "ready"}
   <!-- inert: nothing can be clicked or typed while syncing before quit -->
-  <div class="flex h-screen" inert={sync.quitting}>
+  <!-- print: the page grows to its full height, so every part of it is printed -->
+  <div class="flex h-screen print:block print:h-auto" inert={sync.quitting}>
     <Sidebar />
-    <main class="flex-1 overflow-y-auto">
+    <main class="flex-1 overflow-y-auto print:overflow-visible">
       {#if app.error}
         <div
-          class="flex items-start justify-between gap-3 border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
+          class="flex items-start justify-between gap-3 print:hidden border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
         >
           <span dir="auto">{app.error}</span>
           <button title="Close" onclick={() => (app.error = null)}><X size={16} /></button>
@@ -132,6 +136,10 @@
         <Reminders />
       {:else if app.screen === "search"}
         <Search />
+      {:else if app.screen === "brag"}
+        <Brag />
+      {:else if app.screen === "documents"}
+        <Documents />
       {:else if app.screen === "routine"}
         <Routine />
       {:else if app.screen === "tags"}
@@ -146,7 +154,7 @@
 {/if}
 
 <!-- Notes at the top right: sync first, then ringing reminders. -->
-<div class="fixed top-4 right-4 z-40 flex flex-col items-end gap-2">
+<div class="fixed top-4 right-4 z-40 flex flex-col items-end gap-2 print:hidden">
   <SyncToast />
   <ReminderToast />
 </div>

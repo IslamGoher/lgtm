@@ -1,6 +1,7 @@
 // The app's shared state, and the actions that change it.
 // Screens import `app` to read state, and call these functions to change it.
 import { homeDir } from "@tauri-apps/api/path";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ask, open } from "@tauri-apps/plugin-dialog";
 import {
   defaultSettings,
@@ -9,6 +10,7 @@ import {
   type DeviceSettings,
 } from "./deviceSettings";
 import { todayKey } from "./dates";
+import { applyTheme } from "./theme";
 import { ConflictError, syncVault } from "./sync.svelte";
 import { createVault, isVault, loadVault } from "./vault";
 import type { VaultData } from "./types";
@@ -41,6 +43,11 @@ export async function startApp(): Promise<void> {
   } catch (e) {
     app.error = errorMessage(e);
   }
+  // The window starts hidden (tauri.conf.json), so it never flashes white: show it once the
+  // saved theme is set.
+  applyTheme(app.settings.theme);
+  await getCurrentWindow().show();
+
   const path = app.settings.vaultPath;
   if (!path) {
     app.status = "welcome";

@@ -2,9 +2,11 @@
   // Search / History. With an empty search it lists every page by month (History).
   // Text and tag show only the pages that match, with the matching to-dos. Click a page to open it.
   import X from "@lucide/svelte/icons/x";
+  import CopyToDocument from "../components/CopyToDocument.svelte";
   import TagLabels from "../components/TagLabels.svelte";
   import { formatMonth, formatPageDate } from "../lib/dates";
-  import { searchPages } from "../lib/search";
+  import { resultsMarkdown, resultsTitle, searchPages } from "../lib/search";
+  import { findTag } from "../lib/tags.svelte";
   import { app } from "../lib/state.svelte";
   import type { Page } from "../lib/types";
   import Today from "./Today.svelte";
@@ -100,10 +102,19 @@
       {/if}
     </div>
 
-    <p class="mt-6 text-xs text-zinc-500 dark:text-zinc-400">
-      {results.length}
-      {results.length === 1 ? "page" : "pages"}
-    </p>
+    <div class="mt-6 flex items-center justify-between gap-4">
+      <p class="text-xs text-zinc-500 dark:text-zinc-400">
+        {results.length}
+        {results.length === 1 ? "page" : "pages"}
+      </p>
+      {#if results.length > 0}
+        <!-- Copies all results, not only the ones on screen. -->
+        <CopyToDocument
+          title={resultsTitle({ text, from, to, tagId, newestFirst }, findTag(tagId)?.name)}
+          markdown={() => resultsMarkdown(results, searching, (id) => findTag(id)?.name)}
+        />
+      {/if}
+    </div>
 
     {#each shown as result, i (result.page.date)}
       <!-- A month heading above the first page of each month. -->

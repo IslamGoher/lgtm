@@ -1,4 +1,5 @@
 // Plain logic (no Svelte, no files) for the Search / History screen.
+import { formatDate, formatPageDate } from "./dates";
 import type { Entry, Page } from "./types";
 
 export type SearchFilters = {
@@ -56,4 +57,47 @@ export function searchPages(pages: Page[], filters: SearchFilters): PageResult[]
 function findLine(notes: string, text: string): string | null {
   const line = notes.split("\n").find((l) => l.toLocaleLowerCase().includes(text));
   return line ? line.replace(/^\s*((?:[#>*+-]+|\d+\.)\s+)?(\[[ xX]\]\s*)?/, "").trim() : null;
+}
+
+/**
+ * The results as Markdown, for a document. Each page: its date as a heading, its to-dos as a
+ * checklist (the matching ones while searching, all of them in History), then the matching notes
+ * line. Moved copies are skipped, so no to-do shows twice. Pages with nothing left are skipped.
+ */
+export function resultsMarkdown(
+  results: PageResult[],
+  searching: boolean,
+  tagName: (id: string) => string | undefined,
+): string {
+  const blocks: string[] = [];
+  for (const { page, todos, notesLine } of results) {
+    const all = page.entries.filter((entry) => entry.kind === "todo");
+    const entries = (searching ? todos : all).filter((entry) => !entry.movedTo);
+
+    const parts: string[] = [];
+    if (entries.length > 0)
+      parts.push(entries.map((entry) => checklistLine(entry, tagName)).join("\n"));
+    if (notesLine) parts.push(`Notes: ${notesLine}`);
+    if (parts.length > 0) blocks.push([`## ${formatPageDate(page.date)}`, ...parts].join("\n\n"));
+  }
+  return blocks.join("\n\n");
+}
+
+/** "- [x] Review PR #review #Debt-Reschedule" (spaces in a tag name become "-"). */
+export function checklistLine(entry: Entry, tagName: (id: string) => string | undefined): string {
+  const tags = entry.tagIds
+    .map(tagName)
+    .filter((name) => name !== undefined)
+    .map((name) => ` #${name.replace(/\s+/g, "-")}`);
+  return `- [${entry.checked ? "x" : " "}] ${entry.text}${tags.join("")}`;
+}
+
+/** A new document's title: "Search: billing #review", "Dec 1, 2026 – Dec 26, 2026", or "All pages". */
+export function resultsTitle(filters: SearchFilters, tagName: string | undefined): string {
+  const words = [filters.text.trim(), tagName ? `#${tagName}` : ""].filter((word) => word !== "");
+  if (words.length > 0) return `Search: ${words.join(" ")}`;
+  if (filters.from && filters.to) return `${formatDate(filters.from)} – ${formatDate(filters.to)}`;
+  if (filters.from) return `From ${formatDate(filters.from)}`;
+  if (filters.to) return `Until ${formatDate(filters.to)}`;
+  return "All pages";
 }
