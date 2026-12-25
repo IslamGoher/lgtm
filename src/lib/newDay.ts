@@ -60,6 +60,7 @@ export function routinePage(
     ...newTodo(todo.text),
     priority: todo.priority,
     tagIds: [...todo.tagIds],
+    reminder: todo.reminder ? { ...todo.reminder, done: false } : null,
     fromRoutine: true,
   }));
   const moved = routine.copyUnchecked ? todosToMove(lastPage).map(copyTodo) : [];
@@ -69,13 +70,13 @@ export function routinePage(
   return { date, createdAt: new Date().toISOString(), entries, notes: routine.notes };
 }
 
-/** The same to-do with a new id, ready for the new page. */
+/** The same to-do with a new id, ready for the new page. Its reminder rings again there. */
 function copyTodo(entry: Entry): Entry {
   return {
     ...entry,
     id: crypto.randomUUID(),
     tagIds: [...entry.tagIds],
-    reminder: entry.reminder && { ...entry.reminder },
+    reminder: entry.reminder && { ...entry.reminder, done: false },
     movedTo: null,
   };
 }

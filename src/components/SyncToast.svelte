@@ -21,7 +21,7 @@
 
 <!-- Quitting has its own popup. -->
 {#if !sync.quitting && (sync.running || sync.showConflict || showFinished)}
-  <div class="fixed top-4 right-4 z-40 text-sm">
+  <div class="text-sm">
     {#if sync.running}
       <div
         class="flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-4 py-2 shadow-lg dark:border-zinc-700 dark:bg-zinc-900"

@@ -3,6 +3,7 @@
   import RefreshCw from "@lucide/svelte/icons/refresh-cw";
   import X from "@lucide/svelte/icons/x";
   import { listen } from "@tauri-apps/api/event";
+  import ReminderToast from "./components/ReminderToast.svelte";
   import Sidebar from "./components/Sidebar.svelte";
   import SyncToast from "./components/SyncToast.svelte";
   import { addTodo } from "./lib/pages.svelte";
@@ -14,6 +15,7 @@
     updateSettings,
     type Screen,
   } from "./lib/state.svelte";
+  import { checkReminders, setupReminderButtons } from "./lib/reminders.svelte";
   import { sync } from "./lib/sync.svelte";
   import {
     createQuickCapture,
@@ -26,6 +28,7 @@
   import { startToday } from "./lib/routine.svelte";
   import { applyZoom, zoomFromKey } from "./lib/zoom";
   import ComingSoon from "./screens/ComingSoon.svelte";
+  import Reminders from "./screens/Reminders.svelte";
   import Routine from "./screens/Routine.svelte";
   import Settings from "./screens/Settings.svelte";
   import Tags from "./screens/Tags.svelte";
@@ -34,10 +37,9 @@
 
   // Screens that are not built yet, and the step that builds them.
   const comingSoon: Record<
-    Exclude<Screen, "settings" | "today" | "tags" | "routine">,
+    Exclude<Screen, "settings" | "today" | "tags" | "routine" | "reminders">,
     { title: string; step: string }
   > = {
-    reminders: { title: "Reminders", step: "6.8" },
     search: { title: "Search", step: "6.10" },
     brag: { title: "Brag", step: "6.11" },
     team: { title: "Team", step: "6.15" },
@@ -48,6 +50,7 @@
     startApp();
     setupTray().catch(showError);
     createQuickCapture().catch(showError);
+    setupReminderButtons().catch(showError);
     hideOnClose();
     // Quick capture sends its text here, so only this window writes the vault files.
     const stopListening = listen<string>("quick-capture", (event) => addTodo(event.payload));
@@ -74,6 +77,15 @@
     if (app.status !== "ready" || !app.started) return;
     untrack(startToday);
     const timer = setInterval(startToday, 60_000);
+    return () => clearInterval(timer);
+  });
+
+  // Ring reminders: now (one whose time passed while the app was closed), then every second, so each
+  // rings on time. A check only compares numbers, so it costs almost nothing.
+  $effect(() => {
+    if (app.status !== "ready" || !app.started) return;
+    untrack(checkReminders);
+    const timer = setInterval(checkReminders, 1000);
     return () => clearInterval(timer);
   });
 
@@ -116,6 +128,8 @@
 
       {#if app.screen === "today"}
         <Today />
+      {:else if app.screen === "reminders"}
+        <Reminders />
       {:else if app.screen === "routine"}
         <Routine />
       {:else if app.screen === "tags"}
@@ -129,7 +143,11 @@
   </div>
 {/if}
 
-<SyncToast />
+<!-- Notes at the top right: sync first, then ringing reminders. -->
+<div class="fixed top-4 right-4 z-40 flex flex-col items-end gap-2">
+  <SyncToast />
+  <ReminderToast />
+</div>
 
 {#if sync.quitting}
   <!-- No close button and no Esc: it goes away when the sync ends (then the app quits). -->

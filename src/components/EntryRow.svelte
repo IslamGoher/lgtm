@@ -13,8 +13,10 @@
     toggleStar,
   } from "../lib/pages.svelte";
   import { formatShortDate } from "../lib/dates";
+  import { setReminder } from "../lib/reminders.svelte";
   import type { Entry, Page } from "../lib/types";
   import PriorityMenu from "./PriorityMenu.svelte";
+  import ReminderPicker from "./ReminderPicker.svelte";
   import TagLabels from "./TagLabels.svelte";
   import TagPicker from "./TagPicker.svelte";
 
@@ -110,6 +112,11 @@
   {/if}
 
   <TagLabels tagIds={entry.tagIds} />
+
+  <ReminderPicker
+    value={entry.reminder}
+    onChange={(reminder) => setReminder(page, entry, reminder)}
+  />
 
   <TagPicker selectedIds={entry.tagIds} onToggle={(tagId) => toggleEntryTag(page, entry, tagId)} />
 

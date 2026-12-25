@@ -4,6 +4,7 @@
   import { updateRoutine } from "../lib/routine.svelte";
   import type { RoutineTodo } from "../lib/types";
   import PriorityMenu from "./PriorityMenu.svelte";
+  import ReminderPicker from "./ReminderPicker.svelte";
   import TagLabels from "./TagLabels.svelte";
   import TagPicker from "./TagPicker.svelte";
 
@@ -78,6 +79,10 @@
   {/if}
 
   <TagLabels tagIds={todo.tagIds} />
+  <ReminderPicker
+    value={todo.reminder ?? null}
+    onChange={(reminder) => updateRoutine(() => (todo.reminder = reminder))}
+  />
   <TagPicker selectedIds={todo.tagIds} onToggle={toggleTag} />
   <PriorityMenu
     value={todo.priority}

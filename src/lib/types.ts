@@ -31,11 +31,19 @@ export type Entry = {
   teammateId: string | null;
 };
 
-/** Fires only while the entry is on today's page. */
+/** Rings only while the entry is on today's page. */
 export type EntryReminder = {
   time: string; // "10:00"
-  nagMinutes: number | null;
+  nagMinutes: number | null; // ring again every N minutes until Stop; null = ring once
   snoozeMinutes: number;
+  done: boolean; // Stop was pressed
+};
+
+/** reminders.json — reminders not tied to a to-do. Each rings on its own date and time. */
+export type Reminder = EntryReminder & {
+  id: string;
+  text: string;
+  date: string; // "2026-12-31"
 };
 
 /** tags.json — a list of tags. A removed tag is hidden from pickers but stays on old entries. */
@@ -71,6 +79,7 @@ export type RoutineTodo = {
   text: string;
   priority: Entry["priority"];
   tagIds: string[];
+  reminder?: EntryReminder | null; // copied to each day's page; missing in older routine.json files
 };
 
 /** Everything the app holds in memory for the open vault. */
@@ -79,4 +88,5 @@ export type VaultData = {
   pages: Record<string, Page>; // key = page date
   tags: Tag[];
   routine: Routine;
+  reminders: Reminder[];
 };
