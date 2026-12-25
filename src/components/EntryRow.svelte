@@ -9,10 +9,13 @@
     editEntryText,
     setPriority,
     toggleEntry,
+    toggleEntryTag,
     toggleStar,
   } from "../lib/pages.svelte";
+  import { findTag, tagColorClasses } from "../lib/tags.svelte";
   import type { Entry, Page } from "../lib/types";
   import PriorityMenu from "./PriorityMenu.svelte";
+  import TagPicker from "./TagPicker.svelte";
 
   type Props = { page: Page; entry: Entry };
   let { page, entry }: Props = $props();
@@ -21,6 +24,8 @@
   let draft = $state("");
 
   const parts = $derived(parseLinks(entry.text));
+  // Removed tags still show here: old entries keep their tags.
+  const tags = $derived(entry.tagIds.map(findTag).filter((tag) => tag !== undefined));
 
   function startEdit() {
     draft = entry.text;
@@ -97,6 +102,17 @@
           </a>{:else}{part.text}{/if}{/each}
     </div>
   {/if}
+
+  {#each tags as tag (tag.id)}
+    <span
+      dir="auto"
+      class={["shrink-0 rounded px-1.5 py-0.5 text-xs", tagColorClasses[tag.color].chip]}
+    >
+      {tag.name}
+    </span>
+  {/each}
+
+  <TagPicker selectedIds={entry.tagIds} onToggle={(tagId) => toggleEntryTag(page, entry, tagId)} />
 
   <PriorityMenu
     value={entry.priority}

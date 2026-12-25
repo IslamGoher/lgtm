@@ -7,12 +7,13 @@
   import { applyZoom, zoomFromKey } from "./lib/zoom";
   import ComingSoon from "./screens/ComingSoon.svelte";
   import Settings from "./screens/Settings.svelte";
+  import Tags from "./screens/Tags.svelte";
   import Today from "./screens/Today.svelte";
   import Welcome from "./screens/Welcome.svelte";
 
   // Screens that are not built yet, and the step that builds them.
   const comingSoon: Record<
-    Exclude<Screen, "settings" | "today">,
+    Exclude<Screen, "settings" | "today" | "tags">,
     { title: string; step: string }
   > = {
     reminders: { title: "Reminders", step: "6.8" },
@@ -21,7 +22,6 @@
     team: { title: "Team", step: "6.15" },
     documents: { title: "Documents", step: "6.12" },
     routine: { title: "Routine", step: "6.5" },
-    tags: { title: "Tags", step: "6.4" },
   };
 
   onMount(startApp);
@@ -58,6 +58,8 @@
 
       {#if app.screen === "today"}
         <Today />
+      {:else if app.screen === "tags"}
+        <Tags />
       {:else if app.screen === "settings"}
         <Settings />
       {:else}

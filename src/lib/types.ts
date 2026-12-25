@@ -38,8 +38,29 @@ export type EntryReminder = {
   snoozeMinutes: number;
 };
 
+/** tags.json — a list of tags. A removed tag is hidden from pickers but stays on old entries. */
+export type Tag = {
+  id: string;
+  name: string;
+  color: TagColor;
+  removed: boolean;
+};
+
+export const TAG_COLORS = [
+  "gray",
+  "red",
+  "orange",
+  "green",
+  "teal",
+  "blue",
+  "purple",
+  "pink",
+] as const;
+export type TagColor = (typeof TAG_COLORS)[number];
+
 /** Everything the app holds in memory for the open vault. */
 export type VaultData = {
   path: string;
   pages: Record<string, Page>; // key = page date
+  tags: Tag[];
 };

@@ -42,6 +42,13 @@ export async function setPriority(page: Page, entry: Entry, priority: Entry["pri
   await savePage(page);
 }
 
+export async function toggleEntryTag(page: Page, entry: Entry, tagId: string): Promise<void> {
+  entry.tagIds = entry.tagIds.includes(tagId)
+    ? entry.tagIds.filter((id) => id !== tagId)
+    : [...entry.tagIds, tagId];
+  await savePage(page);
+}
+
 export async function toggleStar(page: Page, entry: Entry): Promise<void> {
   entry.starred = !entry.starred;
   await savePage(page);
