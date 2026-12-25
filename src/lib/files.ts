@@ -12,14 +12,27 @@ export async function readJson<T>(path: string, fallback: T): Promise<T> {
   }
 }
 
+// The last write started for each file. A new write to the same file waits for it,
+// so two quick saves never use the same temp file at the same time.
+const lastWrite = new Map<string, Promise<void>>();
+
 /**
  * Write a JSON file safely: write a temp file first, then rename it over the real file.
  * If the app stops in the middle, the old file stays as it was.
+ * Writes to the same file run one after another, in the order they were called.
  */
-export async function writeJson(path: string, data: unknown): Promise<void> {
-  const tempPath = `${path}.tmp`;
-  await writeTextFile(tempPath, JSON.stringify(data, null, 2) + "\n");
-  await rename(tempPath, path);
+export function writeJson(path: string, data: unknown): Promise<void> {
+  const text = JSON.stringify(data, null, 2) + "\n";
+  const previous = lastWrite.get(path) ?? Promise.resolve();
+  const write = previous
+    .catch(() => {}) // a failed earlier write must not block this one
+    .then(async () => {
+      const tempPath = `${path}.tmp`;
+      await writeTextFile(tempPath, text);
+      await rename(tempPath, path);
+    });
+  lastWrite.set(path, write);
+  return write;
 }
 
 /** Create a folder (and its parents). Does nothing if it already exists. */

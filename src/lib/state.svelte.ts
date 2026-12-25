@@ -84,6 +84,11 @@ export async function updateSettings(change: Partial<DeviceSettings>): Promise<v
   await saveDeviceSettings($state.snapshot(app.settings));
 }
 
+/** Show an error to the user (in the red bar at the top of the window). */
+export function showError(e: unknown): void {
+  app.error = errorMessage(e);
+}
+
 function errorMessage(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }

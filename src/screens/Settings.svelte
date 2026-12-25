@@ -93,13 +93,5 @@
         Change folder
       </button>
     </div>
-    {#if app.error}
-      <p
-        dir="auto"
-        class="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
-      >
-        {app.error}
-      </p>
-    {/if}
   </section>
 </div>
