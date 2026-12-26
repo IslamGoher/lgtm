@@ -11,9 +11,13 @@ import { register, unregisterAll } from "@tauri-apps/plugin-global-shortcut";
 import { exit } from "@tauri-apps/plugin-process";
 import { app, errorMessage, showError } from "./state.svelte";
 import { sync, syncVault } from "./sync.svelte";
+import { activeTeammates } from "./teammates.svelte";
 
 export const CAPTURE_WIDTH = 560;
 export const CAPTURE_HEIGHT = 60;
+
+/** What quick capture sends to the main window. */
+export type Capture = { kind: "todo" | "team"; text: string; teammateId: string | null };
 
 export async function setupTray(): Promise<void> {
   // A page reload (in development) would make a second icon. Throws when there is none: fine.
@@ -71,10 +75,11 @@ export async function createQuickCapture(): Promise<void> {
   });
 }
 
-/** Show the quick capture window, with the current theme and zoom. */
+/** Show the quick capture window, with the current theme, zoom and teammates (for @). */
 export async function openQuickCapture(): Promise<void> {
   const { theme, zoom } = app.settings;
-  await emitTo("capture", "show-capture", { theme, zoom });
+  const teammates = activeTeammates().map(({ id, name }) => ({ id, name }));
+  await emitTo("capture", "show-capture", { theme, zoom, teammates });
 }
 
 /** Use a new global hotkey for quick capture, e.g. "Control+Alt+Space". */

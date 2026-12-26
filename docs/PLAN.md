@@ -40,8 +40,8 @@ Last updated: 2026-12-26.
 | 6.12b  | `createdAt` + `updatedAt` on every item           | ✅ Done                           |
 | 6.13   | Copy search results to a document                 | ✅ Done                           |
 | 6.14   | Export: PDF and Markdown                          | ✅ Done                           |
-| **M5** | **Team**                                          | ⬜                                |
-| 6.15   | Team (a ✅, b ✅, c ⬜)                           | 🟡 In progress                    |
+| **M5** | **Team**                                          | ✅ Done                           |
+| 6.15   | Team (a, b, c)                                    | ✅ Done                           |
 | 6.16   | Release builds                                    | ⬜                                |
 
 ## Steps
@@ -126,7 +126,7 @@ Last updated: 2026-12-26.
 
 - **History (empty search):** all pages, newest first, grouped by month. Each row shows the date and a count, like "5 to-dos · 3 done · notes". 50 pages, then **Load more**.
 - **Search:** text matches to-do text and page notes (case-insensitive, Arabic too). Only matching pages show, with the matching to-dos under each. A notes match shows the matching line, without its Markdown marks.
-- **Filters:** From / To dates (covers day, month or year), tag (removed tags included), sort newest or oldest, and **Clear**. The teammate filter comes in 6.15.
+- **Filters:** From / To dates (covers day, month or year), tag (removed tags included), sort newest or oldest, and **Clear**. The teammate filter came in 6.15c.
 - **Open a page:** the Today layout with a **← Back** link. You can check, edit, move and delete to-dos and edit notes. "Add a to-do" shows only on today's page. The grey "Moved to …" label shows here.
 - No new dependencies: it reads the pages in memory. Code: `src/lib/search.ts` (plain logic), `src/screens/Search.svelte`, and `Today.svelte` now takes an `openDate`.
 
@@ -201,10 +201,13 @@ Last updated: 2026-12-26.
 - Code: `src/lib/team.ts` (`teamNotes`, `teamMarkdown`, `teamTitle`); reuses `BragFilters` and `yearRange`.
 - Removed teammates are not listed, so their view can't be opened; their notes stay on their pages.
 
-**6.15c Quick capture and Search** ⬜
+**6.15c Quick capture and Search** ✅
 
-- Quick capture: a To-do / Team note switch (Tab), `@teammate` for team notes.
-- Search: team notes searched too, plus a teammate filter. Copy to document writes team notes as `- @Ahmed: text`.
+- **Quick capture:** a To-do / Team switch at the start of the box (Tab, or a click); it starts as To-do each time. In Team mode `@` opens a teammate list (↑ ↓, Enter or Tab, or a click; at most 5 names) and the window grows down for it, then shrinks back. The main window sends the active teammates with the theme and zoom (`openQuickCapture`), and gets back a `Capture` `{ kind, text, teammateId }` (`src/lib/tray.ts`).
+- `#tag` in quick capture is not built (it never was for to-dos either).
+- **Search:** team notes are searched by text and tag, and shown under the page's to-dos with their `@name` chip. New **teammate** filter (removed teammates marked): it matches only that teammate's team notes. The page summary counts team notes.
+- **Copy to document** writes team notes as `- @Ahmed Ali: text #tag` (`- text` with no teammate), after the page's to-dos. The title adds `@Ahmed Ali` when the filter is set.
+- Code: `PageResult.teamNotes`, `SearchFilters.teammateId`, `resultsMarkdown` and `resultsTitle` take a teammate name lookup (`src/lib/search.ts`).
 
 **6.16 Release builds**
 

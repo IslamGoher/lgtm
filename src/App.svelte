@@ -6,11 +6,12 @@
   import ReminderToast from "./components/ReminderToast.svelte";
   import Sidebar from "./components/Sidebar.svelte";
   import SyncToast from "./components/SyncToast.svelte";
-  import { addTodo } from "./lib/pages.svelte";
+  import { addTeamNote, addTodo } from "./lib/pages.svelte";
   import { app, showError, startApp, syncNow, updateSettings } from "./lib/state.svelte";
   import { checkReminders, setupReminderButtons } from "./lib/reminders.svelte";
   import { sync } from "./lib/sync.svelte";
   import {
+    type Capture,
     createQuickCapture,
     hideOnClose,
     quitApp,
@@ -37,8 +38,12 @@
     createQuickCapture().catch(showError);
     setupReminderButtons().catch(showError);
     hideOnClose();
-    // Quick capture sends its text here, so only this window writes the vault files.
-    const stopListening = listen<string>("quick-capture", (event) => addTodo(event.payload));
+    // Quick capture sends its to-do or team note here, so only this window writes the vault files.
+    const stopListening = listen<Capture>("quick-capture", ({ payload }) =>
+      payload.kind === "team"
+        ? addTeamNote(app.today, payload.text, payload.teammateId)
+        : addTodo(payload.text),
+    );
     return () => stopListening.then((stop) => stop());
   });
 
