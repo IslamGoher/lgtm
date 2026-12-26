@@ -7,14 +7,7 @@
   import Sidebar from "./components/Sidebar.svelte";
   import SyncToast from "./components/SyncToast.svelte";
   import { addTodo } from "./lib/pages.svelte";
-  import {
-    app,
-    showError,
-    startApp,
-    syncNow,
-    updateSettings,
-    type Screen,
-  } from "./lib/state.svelte";
+  import { app, showError, startApp, syncNow, updateSettings } from "./lib/state.svelte";
   import { checkReminders, setupReminderButtons } from "./lib/reminders.svelte";
   import { sync } from "./lib/sync.svelte";
   import {
@@ -28,26 +21,15 @@
   import { startToday } from "./lib/routine.svelte";
   import { applyZoom, zoomFromKey } from "./lib/zoom";
   import Brag from "./screens/Brag.svelte";
-  import ComingSoon from "./screens/ComingSoon.svelte";
   import Documents from "./screens/Documents.svelte";
   import Reminders from "./screens/Reminders.svelte";
   import Routine from "./screens/Routine.svelte";
   import Search from "./screens/Search.svelte";
   import Settings from "./screens/Settings.svelte";
+  import Team from "./screens/Team.svelte";
   import Tags from "./screens/Tags.svelte";
   import Today from "./screens/Today.svelte";
   import Welcome from "./screens/Welcome.svelte";
-
-  // Screens that are not built yet, and the step that builds them.
-  const comingSoon: Record<
-    Exclude<
-      Screen,
-      "settings" | "today" | "tags" | "routine" | "reminders" | "search" | "brag" | "documents"
-    >,
-    { title: string; step: string }
-  > = {
-    team: { title: "Team", step: "6.15" },
-  };
 
   onMount(() => {
     startApp();
@@ -146,8 +128,8 @@
         <Tags />
       {:else if app.screen === "settings"}
         <Settings />
-      {:else}
-        <ComingSoon {...comingSoon[app.screen]} />
+      {:else if app.screen === "team"}
+        <Team />
       {/if}
     </main>
   </div>

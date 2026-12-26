@@ -72,6 +72,15 @@ export const TAG_COLORS = [
 ] as const;
 export type TagColor = (typeof TAG_COLORS)[number];
 
+/** teammates.json — a list of teammates. A removed teammate is hidden from pickers but stays on old notes. */
+export type Teammate = {
+  id: string;
+  name: string;
+  removed: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
 /** routine.json — the one routine. On its days it creates the day's page. */
 export type Routine = {
   days: number[]; // 0 = Sunday … 6 = Saturday
@@ -107,6 +116,7 @@ export type VaultData = {
   path: string;
   pages: Record<string, Page>; // key = page date
   tags: Tag[];
+  teammates: Teammate[];
   routine: Routine;
   reminders: Reminder[];
   documents: Document[];

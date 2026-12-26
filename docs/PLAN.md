@@ -41,7 +41,7 @@ Last updated: 2026-12-26.
 | 6.13   | Copy search results to a document                 | ✅ Done                           |
 | 6.14   | Export: PDF and Markdown                          | ✅ Done                           |
 | **M5** | **Team**                                          | ⬜                                |
-| 6.15   | Team                                              | ⬜                                |
+| 6.15   | Team (a ✅, b ⬜, c ⬜)                           | 🟡 In progress                    |
 | 6.16   | Release builds                                    | ⬜                                |
 
 ## Steps
@@ -153,7 +153,7 @@ Last updated: 2026-12-26.
 
 **6.12b createdAt + updatedAt on every item** ✅
 
-- Page, Entry, Reminder, Tag, Routine and RoutineTodo now have both (Document already had them). Teammate gets them in 6.15.
+- Page, Entry, Reminder, Tag, Routine and RoutineTodo now have both (Document already had them). Teammate has them too (6.15a).
 - Every action that changes an item sets its `updatedAt` (`touch` in `dates.ts`). `savePage` sets the page's `updatedAt` on every save.
 - Old files: `loadVault` fills missing dates in memory (`updatedAt` = `createdAt`; tags, reminders and routine use the time the vault was opened). The file gets them on its next save.
 - The test files' sample objects got the new fields (approved).
@@ -181,13 +181,27 @@ Last updated: 2026-12-26.
 
 ### M5: Team
 
-**6.15 Team**
+**6.15 Team** (split in 3 parts)
 
-- Teammates screen: add, rename, remove (a removed teammate stays on old notes). Saved in `teammates.json`, each with `createdAt` and `updatedAt`.
-- The Team section on pages: team notes, each with a teammate picked with `@`.
-- Team → person view: all notes for one teammate, with filters and export.
-- A To-do / Team switch in quick capture.
-- The teammate filter in Search.
+**6.15a Teammates and the Team section** ✅
+
+- **Team screen** (`src/screens/Team.svelte`): add, rename (click the name), remove. Like Tags, without colors. A duplicate name is refused; adding a removed teammate's name brings them back.
+- Saved in `teammates.json` as `{ id, name, removed, createdAt, updatedAt }` (`src/lib/teammates.svelte.ts`). A removed teammate is hidden from pickers but stays on old notes.
+- **Team section on each page**, between To-do and Notes, on today's page and old pages (`src/components/TeamNoteInput.svelte`): type `@` to open a filtered teammate list (↑ ↓, Enter or Tab, or a click). The pick becomes a chip; Backspace on an empty box removes it. A note without a teammate is allowed.
+- **Team note row:** `EntryRow` with a teammate chip menu (`TeammateMenu.svelte`, can switch or set "Nobody") instead of the checkbox; text, tags, drag and delete. No reminder, priority or star.
+- Saved in the page file as `kind: "team"` with `teammateId` (`addTeamNote`, `setTeammate` in `pages.svelte.ts`). Team notes never move to the next day.
+- Drag and drop works only inside a section (a to-do can't be dropped among team notes).
+- The "Coming soon" screen is gone: every screen is built.
+
+**6.15b Team → person view** ⬜
+
+- Click a teammate: all their notes, newest first, grouped by month. Filters: text, tag, From / To. Load more after 50. Click a note to open its page.
+- Copy to document and Export (PDF, Markdown), default name like "Team notes: Ahmed".
+
+**6.15c Quick capture and Search** ⬜
+
+- Quick capture: a To-do / Team note switch (Tab), `@teammate` for team notes.
+- Search: team notes searched too, plus a teammate filter. Copy to document writes team notes as `- @Ahmed: text`.
 
 **6.16 Release builds**
 

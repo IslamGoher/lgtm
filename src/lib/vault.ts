@@ -4,7 +4,16 @@ import { exists, readTextFile } from "@tauri-apps/plugin-fs";
 import { parseDocument } from "./documents";
 import { listJsonFiles, listMarkdownFiles, readJson, writeJson } from "./files";
 import { emptyRoutine } from "./newDay";
-import type { Document, Page, Reminder, Routine, Tag, VaultData, VaultInfo } from "./types";
+import type {
+  Document,
+  Page,
+  Reminder,
+  Routine,
+  Tag,
+  Teammate,
+  VaultData,
+  VaultInfo,
+} from "./types";
 
 /** The vault format this app version reads and writes. Raise it when the file format changes. */
 export const VAULT_VERSION = 1;
@@ -40,6 +49,8 @@ export async function loadVault(path: string): Promise<VaultData> {
 
   const tags = await readJson<Tag[]>(await join(path, "tags.json"), []);
 
+  const teammates = await readJson<Teammate[]>(await join(path, "teammates.json"), []);
+
   const routine = await readJson<Routine>(await join(path, "routine.json"), emptyRoutine());
 
   const reminders = await readJson<Reminder[]>(await join(path, "reminders.json"), []);
@@ -54,7 +65,7 @@ export async function loadVault(path: string): Promise<VaultData> {
   }
 
   addMissingDates(Object.values(pages), tags, routine, reminders);
-  return { path, pages, tags, routine, reminders, documents };
+  return { path, pages, tags, teammates, routine, reminders, documents };
 }
 
 type Dated = { createdAt?: string; updatedAt?: string };

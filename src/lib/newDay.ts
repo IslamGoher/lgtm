@@ -26,6 +26,11 @@ export function newTodo(text: string): Entry {
   };
 }
 
+/** A team note: text about a teammate (or nobody yet), with tags. No checkbox, star, or reminder. */
+export function newTeamNote(text: string, teammateId: string | null): Entry {
+  return { ...newTodo(text), kind: "team", teammateId };
+}
+
 /** "2026-12-30" → 0 (Sunday) … 6 (Saturday) */
 export function weekday(date: string): number {
   const [year, month, day] = date.split("-").map(Number);

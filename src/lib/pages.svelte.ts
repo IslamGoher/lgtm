@@ -2,7 +2,7 @@
 import { dirname, join } from "@tauri-apps/api/path";
 import { ensureDir, removeFile, writeJson } from "./files";
 import { touch } from "./dates";
-import { newTodo } from "./newDay";
+import { newTeamNote, newTodo } from "./newDay";
 import { app, showError } from "./state.svelte";
 import type { Entry, Page } from "./types";
 
@@ -18,6 +18,31 @@ export async function addTodo(text: string): Promise<void> {
   }
   const page = app.vault.pages[date];
   page.entries.push(newTodo(text));
+  await savePage(page);
+}
+
+/** Add a team note to a page: today's (made if needed) or an old one that exists. */
+export async function addTeamNote(
+  date: string,
+  text: string,
+  teammateId: string | null,
+): Promise<void> {
+  text = text.trim();
+  if (!text || !app.vault) return;
+
+  if (!app.vault.pages[date] && date === app.today) {
+    const now = new Date().toISOString();
+    app.vault.pages[date] = { date, createdAt: now, updatedAt: now, entries: [], notes: "" };
+  }
+  const page = app.vault.pages[date];
+  if (!page) return;
+  page.entries.push(newTeamNote(text, teammateId));
+  await savePage(page);
+}
+
+export async function setTeammate(page: Page, entry: Entry, teammateId: string | null) {
+  entry.teammateId = teammateId;
+  touch(entry);
   await savePage(page);
 }
 
