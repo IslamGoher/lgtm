@@ -41,7 +41,7 @@ Last updated: 2026-12-26.
 | 6.13   | Copy search results to a document                 | ✅ Done                           |
 | 6.14   | Export: PDF and Markdown                          | ✅ Done                           |
 | **M5** | **Team**                                          | ⬜                                |
-| 6.15   | Team (a ✅, b ⬜, c ⬜)                           | 🟡 In progress                    |
+| 6.15   | Team (a ✅, b ✅, c ⬜)                           | 🟡 In progress                    |
 | 6.16   | Release builds                                    | ⬜                                |
 
 ## Steps
@@ -193,10 +193,13 @@ Last updated: 2026-12-26.
 - Drag and drop works only inside a section (a to-do can't be dropped among team notes).
 - The "Coming soon" screen is gone: every screen is built.
 
-**6.15b Team → person view** ⬜
+**6.15b Team → person view** ✅
 
-- Click a teammate: all their notes, newest first, grouped by month. Filters: text, tag, From / To. Load more after 50. Click a note to open its page.
-- Copy to document and Export (PDF, Markdown), default name like "Team notes: Ahmed".
+- On the Team screen, click a name to open their notes (`src/screens/TeamPerson.svelte`); rename moved to a ✏️ button on the row.
+- All their team notes, newest page first, grouped by month. Filters: text, tag, From / To (this year by default, like Brag), Clear. Load more after 50. Click a note to open its page ("Back to <name>").
+- Copy to document and Export (PDF, Markdown). Title "Team notes: Ahmed Ali 2026" (the From year, or To, or today). Lines: `- text #tag (Dec 25, 2026)`. The PDF lists all filtered notes.
+- Code: `src/lib/team.ts` (`teamNotes`, `teamMarkdown`, `teamTitle`); reuses `BragFilters` and `yearRange`.
+- Removed teammates are not listed, so their view can't be opened; their notes stay on their pages.
 
 **6.15c Quick capture and Search** ⬜
 

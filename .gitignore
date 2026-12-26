@@ -8,5 +8,5 @@ dist
 # Logs and Vite temp files
 *.log
 vite.config.js.timestamp-*
-graphify-out/
+graphify-out/*
 .vscode/
