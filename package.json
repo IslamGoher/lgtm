@@ -1,6 +1,6 @@
 {
   "name": "lgtm",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A small desktop app to plan your work day, remember what matters, and keep a brag document.",
   "type": "module",
   "license": "MIT",
