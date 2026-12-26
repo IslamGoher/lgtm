@@ -18,31 +18,31 @@ Last updated: 2026-12-26.
 
 ## Status
 
-| Step   | What                                              | Status                            |
-| ------ | ------------------------------------------------- | --------------------------------- |
-| 6.0    | Setup                                             | ✅ Done                           |
-| **M1** | **Daily pages** (branch `m1-daily-pages`, merged) | ✅ Done                           |
-| 6.1    | Vault                                             | ✅ Done                           |
-| 6.2    | Shell                                             | ✅ Done                           |
-| 6.3    | Today (6.3a–c)                                    | ✅ Done                           |
-| 6.4    | Tags                                              | ✅ Done                           |
-| 6.5    | Routine                                           | ✅ Done                           |
-| **M2** | **Sync** (branch `m2-git-sync`)                   | ✅ Done                           |
-| 6.6    | Git sync                                          | ✅ Done                           |
-| **M3** | **Don't forget** (also on `m2-git-sync`)          | ✅ Done                           |
-| 6.7    | Tray + quick capture (6.7b–h)                     | ✅ Done                           |
-| 6.8    | Reminders (6.8a, 6.8a-2, 6.8b, 6.8c)              | ✅ Done                           |
-| 6.9    | `lgtm --capture` + GNOME shortcut                 | ⏭ Skipped, deferred to about 6.16 |
-| **M4** | **Find & share**                                  | ✅ Done                           |
-| 6.10   | Search / History                                  | ✅ Done                           |
-| 6.11   | Brag                                              | ✅ Done                           |
-| 6.12   | Documents                                         | ✅ Done                           |
-| 6.12b  | `createdAt` + `updatedAt` on every item           | ✅ Done                           |
-| 6.13   | Copy search results to a document                 | ✅ Done                           |
-| 6.14   | Export: PDF and Markdown                          | ✅ Done                           |
-| **M5** | **Team**                                          | ✅ Done                           |
-| 6.15   | Team (a, b, c)                                    | ✅ Done                           |
-| 6.16   | Release builds                                    | ⬜                                |
+| Step   | What                                              | Status                              |
+| ------ | ------------------------------------------------- | ----------------------------------- |
+| 6.0    | Setup                                             | ✅ Done                             |
+| **M1** | **Daily pages** (branch `m1-daily-pages`, merged) | ✅ Done                             |
+| 6.1    | Vault                                             | ✅ Done                             |
+| 6.2    | Shell                                             | ✅ Done                             |
+| 6.3    | Today (6.3a–c)                                    | ✅ Done                             |
+| 6.4    | Tags                                              | ✅ Done                             |
+| 6.5    | Routine                                           | ✅ Done                             |
+| **M2** | **Sync** (branch `m2-git-sync`)                   | ✅ Done                             |
+| 6.6    | Git sync                                          | ✅ Done                             |
+| **M3** | **Don't forget** (also on `m2-git-sync`)          | ✅ Done                             |
+| 6.7    | Tray + quick capture (6.7b–h)                     | ✅ Done                             |
+| 6.8    | Reminders (6.8a, 6.8a-2, 6.8b, 6.8c)              | ✅ Done                             |
+| 6.9    | `lgtm --capture` + GNOME shortcut                 | ⏭ Skipped, deferred to about 6.16   |
+| **M4** | **Find & share**                                  | ✅ Done                             |
+| 6.10   | Search / History                                  | ✅ Done                             |
+| 6.11   | Brag                                              | ✅ Done                             |
+| 6.12   | Documents                                         | ✅ Done                             |
+| 6.12b  | `createdAt` + `updatedAt` on every item           | ✅ Done                             |
+| 6.13   | Copy search results to a document                 | ✅ Done                             |
+| 6.14   | Export: PDF and Markdown                          | ✅ Done                             |
+| **M5** | **Team**                                          | ✅ Done                             |
+| 6.15   | Team (a, b, c)                                    | ✅ Done                             |
+| 6.16   | Release builds                                    | 🟡 Built, waiting for the first tag |
 
 ## Steps
 
@@ -209,10 +209,14 @@ Last updated: 2026-12-26.
 - **Copy to document** writes team notes as `- @Ahmed Ali: text #tag` (`- text` with no teammate), after the page's to-dos. The title adds `@Ahmed Ali` when the filter is set.
 - Code: `PageResult.teamNotes`, `SearchFilters.teammateId`, `resultsMarkdown` and `resultsTitle` take a teammate name lookup (`src/lib/search.ts`).
 
-**6.16 Release builds**
+**6.16 Release builds** 🟡
 
-- GitHub Actions with `tauri-action`: Windows (`.msi`), Mac (`.dmg`), Linux (`.AppImage`, `.deb`, `.rpm`).
-- Look again at 6.9 (`lgtm --capture`) here.
+- `.github/workflows/release.yml` with `tauri-apps/tauri-action@v0`: pushing a `v*` tag builds Windows (`.msi`, `.exe`), Mac (one universal `.dmg`) and Linux on Ubuntu 22.04 (`.AppImage`, `.deb`, `.rpm`), and makes a **draft** release. The user reviews and publishes it.
+- One version: `tauri.conf.json` reads it from `package.json` (`"version": "../package.json"`). Release with `npm version X.Y.Z` + `git push --follow-tags` (INSTALL.md §6). `Cargo.toml`'s crate version stays 0.1.0 (not shown to users).
+- `"targets": "all"` also makes an Arch package. `tauri-action` doesn't upload it, so an extra step (Ubuntu job, `gh release upload`) adds `bundle/pacman/*.tar.gz` and `PKGBUILD` to the same draft release.
+- README "Download and install": a file table and steps for Windows, macOS, Ubuntu / Debian, Fedora, Arch (`makepkg -si`) and AppImage, each with git, plus the unsigned-app warnings (macOS "unidentified developer" / "damaged", Windows SmartScreen) and the GNOME tray extension.
+- 6.9 stays skipped (needs custom Rust). INSTALL.md now says: on Wayland, open quick capture from the tray menu.
+- Not in scope: auto-updater (see Open items).
 
 ## Open items
 
@@ -221,6 +225,9 @@ From the original plan, not built yet. Decide when and if:
 - **Tray count:** today's unchecked to-do count on the tray icon (planned for 6.7, not in the approved 6.7).
 - **Start with the computer:** a setting, with the official autostart plugin (planned for 6.7, not in the approved 6.7).
 - **Routine to-do drag-and-drop** to reorder them. Only if wanted.
+- **Auto-updater:** the official updater plugin. Needs an update signing key (a GitHub secret) and a `latest.json` on each release.
+- **Code signing:** Apple Developer ID ($99/year) and a Windows certificate, to remove the first-run warnings.
+- **6.9 `lgtm --capture`** for the hotkey on Wayland (needs the single-instance plugin and a few lines of Rust).
 
 Known edge case:
 
