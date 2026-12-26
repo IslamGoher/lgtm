@@ -1,13 +1,28 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Capability for the main window",
-  "windows": ["main"],
+  "description": "Capability for the main window and the quick capture window",
+  "windows": ["main", "capture"],
   "permissions": [
     "core:default",
     "core:webview:allow-set-webview-zoom",
+    "core:window:allow-destroy",
+    "core:window:allow-hide",
+    "core:window:allow-show",
+    "core:window:allow-set-focus",
+    "core:window:allow-unminimize",
+    "core:window:allow-close",
+    "core:window:allow-set-size",
+    "core:window:allow-set-position",
+    "core:window:allow-set-always-on-top",
+    "core:webview:allow-create-webview-window",
+    "core:app:allow-default-window-icon",
+    "global-shortcut:allow-register",
+    "global-shortcut:allow-unregister-all",
+    "process:allow-exit",
     "opener:default",
     "dialog:default",
+    "notification:default",
     "fs:default",
     "fs:allow-exists",
     "fs:allow-read-dir",
@@ -25,6 +40,11 @@
         { "path": "$APPCONFIG" },
         { "path": "$APPCONFIG/**" }
       ]
+    },
+    {
+      "identifier": "shell:allow-execute",
+      "description": "Sync runs the system git, and nothing else.",
+      "allow": [{ "name": "git", "cmd": "git", "args": true }]
     }
   ]
 }

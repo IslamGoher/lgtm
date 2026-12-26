@@ -1,21 +1,30 @@
 // The routine: edit it, and let it create today's page. Saved in routine.json in the vault.
 import { join } from "@tauri-apps/api/path";
-import { todayKey } from "./dates";
+import { todayKey, touch } from "./dates";
 import { writeJson } from "./files";
 import { lastPageBefore, routinePage, todosToMove } from "./newDay";
 import { savePage } from "./pages.svelte";
 import { app, showError } from "./state.svelte";
-import type { Routine } from "./types";
+import type { Routine, RoutineTodo } from "./types";
 
 /** Change the routine, then save it. Example: updateRoutine((r) => (r.copyUnchecked = false)) */
 export async function updateRoutine(change: (routine: Routine) => void): Promise<void> {
   if (!app.vault) return;
   change(app.vault.routine);
+  touch(app.vault.routine);
   try {
     await writeJson(await join(app.vault.path, "routine.json"), $state.snapshot(app.vault.routine));
   } catch (e) {
     showError(e);
   }
+}
+
+/** Change one routine to-do (and its `updatedAt`), then save the routine. */
+export async function updateRoutineTodo(todo: RoutineTodo, change: () => void): Promise<void> {
+  await updateRoutine(() => {
+    change();
+    touch(todo);
+  });
 }
 
 let startedFor = ""; // "vault path|date" of the last start, so each day starts only once
@@ -42,6 +51,9 @@ export async function startToday(): Promise<void> {
   await savePage(app.vault.pages[app.today]);
 
   // Grey out the originals on the last page: "moved to <today>".
-  for (const entry of toMove) entry.movedTo = app.today;
+  for (const entry of toMove) {
+    entry.movedTo = app.today;
+    touch(entry);
+  }
   if (lastPage && toMove.length > 0) await savePage(lastPage);
 }

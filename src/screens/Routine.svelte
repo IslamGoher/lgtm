@@ -24,8 +24,16 @@
     const text = newText.trim();
     newText = "";
     if (!text) return;
+    const now = new Date().toISOString();
     updateRoutine((r) =>
-      r.todos.push({ id: crypto.randomUUID(), text, priority: null, tagIds: [] }),
+      r.todos.push({
+        id: crypto.randomUUID(),
+        text,
+        priority: null,
+        tagIds: [],
+        createdAt: now,
+        updatedAt: now,
+      }),
     );
   }
 </script>
@@ -83,9 +91,11 @@
 
   <section class="mt-8">
     <h2 class="mb-2 text-sm font-medium text-zinc-500 dark:text-zinc-400">Notes template</h2>
-    <NotesEditor
-      value={routine.notes}
-      onChange={(notes) => updateRoutine((r) => (r.notes = notes))}
-    />
+    {#key routine}
+      <NotesEditor
+        value={routine.notes}
+        onChange={(notes) => updateRoutine((r) => (r.notes = notes))}
+      />
+    {/key}
   </section>
 </div>

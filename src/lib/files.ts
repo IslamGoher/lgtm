@@ -43,6 +43,39 @@ export function writeJson(path: string, data: unknown): Promise<void> {
   return write;
 }
 
+/** Write a text file safely, like `writeJson` (temp file, then rename; one write at a time per file). */
+export function writeText(path: string, text: string): Promise<void> {
+  const previous = lastWrite.get(path) ?? Promise.resolve();
+  const write = previous
+    .catch(() => {}) // a failed earlier write must not block this one
+    .then(async () => {
+      const tempPath = `${path}.tmp`;
+      await writeTextFile(tempPath, text);
+      await rename(tempPath, path);
+    });
+  lastWrite.set(path, write);
+  return write;
+}
+
+/**
+ * Rename a file. Waits for writes to both names that are still running, and later writes to
+ * either name wait for the rename.
+ */
+export function moveFile(from: string, to: string): Promise<void> {
+  const previous = Promise.allSettled([lastWrite.get(from), lastWrite.get(to)]);
+  const move = previous.then(async () => {
+    if (await exists(from)) await rename(from, to);
+  });
+  lastWrite.set(from, move);
+  lastWrite.set(to, move);
+  return move;
+}
+
+/** Wait until every file write that has started is finished. */
+export async function waitForWrites(): Promise<void> {
+  await Promise.allSettled(lastWrite.values());
+}
+
 /** Delete a file. Waits for any write to it that is still running, so that write cannot bring it back. */
 export function removeFile(path: string): Promise<void> {
   const previous = lastWrite.get(path) ?? Promise.resolve();
@@ -58,6 +91,13 @@ export function removeFile(path: string): Promise<void> {
 /** Create a folder (and its parents). Does nothing if it already exists. */
 export async function ensureDir(path: string): Promise<void> {
   await mkdir(path, { recursive: true });
+}
+
+/** The `.md` files directly inside a folder (not its sub-folders). Empty list if the folder is missing. */
+export async function listMarkdownFiles(dir: string): Promise<string[]> {
+  if (!(await exists(dir))) return [];
+  const items = await readDir(dir);
+  return items.filter((item) => item.isFile && item.name.endsWith(".md")).map((item) => item.name);
 }
 
 /** All `.json` files inside a folder and its sub-folders. Empty list if the folder is missing. */

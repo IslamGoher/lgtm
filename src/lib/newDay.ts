@@ -2,15 +2,18 @@
 import type { Entry, Page, Routine } from "./types";
 
 export function emptyRoutine(): Routine {
-  return { days: [], copyUnchecked: true, todos: [], notes: "" };
+  const now = new Date().toISOString();
+  return { days: [], copyUnchecked: true, todos: [], notes: "", createdAt: now, updatedAt: now };
 }
 
 export function newTodo(text: string): Entry {
+  const now = new Date().toISOString();
   return {
     id: crypto.randomUUID(),
     kind: "todo",
     text,
-    createdAt: new Date().toISOString(),
+    createdAt: now,
+    updatedAt: now,
     tagIds: [],
     checked: false,
     checkedAt: null,
@@ -21,6 +24,11 @@ export function newTodo(text: string): Entry {
     movedTo: null,
     teammateId: null,
   };
+}
+
+/** A team note: text about a teammate (or nobody yet), with tags. No checkbox, star, or reminder. */
+export function newTeamNote(text: string, teammateId: string | null): Entry {
+  return { ...newTodo(text), kind: "team", teammateId };
 }
 
 /** "2026-12-30" → 0 (Sunday) … 6 (Saturday) */
@@ -60,22 +68,24 @@ export function routinePage(
     ...newTodo(todo.text),
     priority: todo.priority,
     tagIds: [...todo.tagIds],
+    reminder: todo.reminder ? { ...todo.reminder, done: false } : null,
     fromRoutine: true,
   }));
   const moved = routine.copyUnchecked ? todosToMove(lastPage).map(copyTodo) : [];
 
   const entries = [...routineTodos, ...moved];
   if (entries.length === 0 && !routine.notes) return null;
-  return { date, createdAt: new Date().toISOString(), entries, notes: routine.notes };
+  const now = new Date().toISOString();
+  return { date, createdAt: now, updatedAt: now, entries, notes: routine.notes };
 }
 
-/** The same to-do with a new id, ready for the new page. */
+/** The same to-do with a new id, ready for the new page. Its reminder rings again there. */
 function copyTodo(entry: Entry): Entry {
   return {
     ...entry,
     id: crypto.randomUUID(),
     tagIds: [...entry.tagIds],
-    reminder: entry.reminder && { ...entry.reminder },
+    reminder: entry.reminder && { ...entry.reminder, done: false },
     movedTo: null,
   };
 }

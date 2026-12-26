@@ -1,17 +1,58 @@
 @import "tailwindcss";
 
-/* Dark mode is on when <html> has the "dark" class (see src/lib/theme.ts). */
-@custom-variant dark (&:where(.dark, .dark *));
+/* Dark mode is on when <html> has the "dark" class (see src/lib/theme.ts).
+   Only on screen: printing (Export → Save as PDF) always uses the light colors. */
+@custom-variant dark {
+  @media screen {
+    &:where(.dark, .dark *) {
+      @slot;
+    }
+  }
+}
+
+/* The page color: white when printing; a pale blue on screen in light mode. */
+@theme {
+  --color-page: #ffffff;
+}
 
 html {
   color-scheme: light;
 }
-html.dark {
-  color-scheme: dark;
+
+@media screen {
+  /* Light mode: a soft pale-blue tint instead of bright white and neutral grey. Every zinc class
+     (backgrounds, borders, text) reads these. Popovers and inputs stay white, like cards. */
+  html:not(.dark) {
+    --color-page: #f3f7fc;
+    --color-zinc-50: #e9f0f9;
+    --color-zinc-100: #dfe8f4;
+    --color-zinc-200: #d0dbea;
+    --color-zinc-300: #b8c6da;
+    --color-zinc-400: #93a2b8;
+    --color-zinc-500: #64748b;
+    --color-zinc-600: #4a5872;
+    --color-zinc-700: #36435a;
+    --color-zinc-900: #1b2638;
+  }
+
+  /* Dark mode: a softer blue-grey instead of near-black. */
+  html.dark {
+    color-scheme: dark;
+    --color-zinc-100: #eceff4;
+    --color-zinc-200: #d9dee7;
+    --color-zinc-300: #bcc4d1;
+    --color-zinc-400: #9aa4b5;
+    --color-zinc-500: #778296;
+    --color-zinc-600: #586377;
+    --color-zinc-700: #414b5d;
+    --color-zinc-800: #313a4a;
+    --color-zinc-900: #252c3a;
+    --color-zinc-950: #1c222e;
+  }
 }
 
 body {
-  @apply bg-white text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
+  @apply bg-page text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
 }
 
 /* Notes and documents (TipTap editor content). */
@@ -59,6 +100,12 @@ body {
 }
 .notes code {
   @apply rounded bg-zinc-100 px-1 font-mono text-sm dark:bg-zinc-800;
+}
+.notes img {
+  @apply my-2 h-auto max-w-full rounded;
+}
+.notes img.ProseMirror-selectednode {
+  @apply outline-2 outline-blue-500;
 }
 .notes p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);

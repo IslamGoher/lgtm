@@ -1,9 +1,19 @@
 // Open, create, and load a vault folder.
 import { join } from "@tauri-apps/api/path";
-import { exists } from "@tauri-apps/plugin-fs";
-import { listJsonFiles, readJson, writeJson } from "./files";
+import { exists, readTextFile } from "@tauri-apps/plugin-fs";
+import { parseDocument } from "./documents";
+import { listJsonFiles, listMarkdownFiles, readJson, writeJson } from "./files";
 import { emptyRoutine } from "./newDay";
-import type { Page, Routine, Tag, VaultData, VaultInfo } from "./types";
+import type {
+  Document,
+  Page,
+  Reminder,
+  Routine,
+  Tag,
+  Teammate,
+  VaultData,
+  VaultInfo,
+} from "./types";
 
 /** The vault format this app version reads and writes. Raise it when the file format changes. */
 export const VAULT_VERSION = 1;
@@ -39,7 +49,44 @@ export async function loadVault(path: string): Promise<VaultData> {
 
   const tags = await readJson<Tag[]>(await join(path, "tags.json"), []);
 
+  const teammates = await readJson<Teammate[]>(await join(path, "teammates.json"), []);
+
   const routine = await readJson<Routine>(await join(path, "routine.json"), emptyRoutine());
 
-  return { path, pages, tags, routine };
+  const reminders = await readJson<Reminder[]>(await join(path, "reminders.json"), []);
+
+  // A .md file without our frontmatter (e.g. added by hand) is not a document, so it is skipped.
+  const documentsDir = await join(path, "documents");
+  const documents: Document[] = [];
+  for (const fileName of await listMarkdownFiles(documentsDir)) {
+    const text = await readTextFile(await join(documentsDir, fileName));
+    const document = parseDocument(text, fileName);
+    if (document) documents.push(document);
+  }
+
+  addMissingDates(Object.values(pages), tags, routine, reminders);
+  return { path, pages, tags, teammates, routine, reminders, documents };
+}
+
+type Dated = { createdAt?: string; updatedAt?: string };
+
+/**
+ * Files saved before createdAt / updatedAt existed don't have them. Fill them in memory; the
+ * file gets them on its next save. Pages and entries already had createdAt. The others use the
+ * time the vault was opened, because nothing better is known.
+ */
+function addMissingDates(pages: Page[], tags: Tag[], routine: Routine, reminders: Reminder[]) {
+  const now = new Date().toISOString();
+  const fill = (item: Dated) => {
+    item.createdAt ??= now;
+    item.updatedAt ??= item.createdAt;
+  };
+  for (const page of pages) {
+    fill(page);
+    page.entries.forEach(fill);
+  }
+  tags.forEach(fill);
+  fill(routine);
+  routine.todos.forEach(fill);
+  reminders.forEach(fill);
 }

@@ -17,6 +17,8 @@
         "height": 750,
         "minWidth": 720,
         "minHeight": 500,
+        "maximized": true,
+        "visible": false,
         "dragDropEnabled": false
       }
     ],

@@ -9,12 +9,24 @@ export type DeviceSettings = {
   vaultPath: string | null;
   theme: Theme;
   zoom: number; // 1 = 100%
+  sync: boolean; // sync the vault with git (see sync.svelte.ts); turns all options below on/off
+  syncOnOpen: boolean;
+  syncOnClose: boolean;
+  syncOnTimer: boolean;
+  syncMinutes: number; // how often, when syncOnTimer is on
+  captureHotkey: string; // global hotkey for quick capture, e.g. "Control+Alt+Space"
 };
 
 export const defaultSettings: DeviceSettings = {
   vaultPath: null,
   theme: "system",
   zoom: 1,
+  sync: false,
+  syncOnOpen: true,
+  syncOnClose: true,
+  syncOnTimer: true,
+  syncMinutes: 15,
+  captureHotkey: "Control+Alt+Space",
 };
 
 async function settingsPath(): Promise<string> {

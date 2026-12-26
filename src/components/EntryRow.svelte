@@ -8,16 +8,21 @@
     deleteEntry,
     editEntryText,
     setPriority,
+    setTeammate,
     toggleEntry,
     toggleEntryTag,
     toggleStar,
   } from "../lib/pages.svelte";
   import { formatShortDate } from "../lib/dates";
+  import { setReminder } from "../lib/reminders.svelte";
   import type { Entry, Page } from "../lib/types";
   import PriorityMenu from "./PriorityMenu.svelte";
+  import ReminderPicker from "./ReminderPicker.svelte";
   import TagLabels from "./TagLabels.svelte";
   import TagPicker from "./TagPicker.svelte";
+  import TeammateMenu from "./TeammateMenu.svelte";
 
+  // A to-do, or a team note (teammate chip, text, tags: no checkbox, reminder, priority, or star).
   type Props = { page: Page; entry: Entry };
   let { page, entry }: Props = $props();
 
@@ -50,8 +55,9 @@
   }
 
   async function remove() {
-    const yes = await ask(`Delete this to-do?\n\n${entry.text}`, {
-      title: "Delete to-do",
+    const what = entry.kind === "team" ? "team note" : "to-do";
+    const yes = await ask(`Delete this ${what}?\n\n${entry.text}`, {
+      title: `Delete ${what}`,
       kind: "warning",
     });
     if (yes) await deleteEntry(page, entry);
@@ -63,12 +69,19 @@
 </script>
 
 <div class="flex min-w-0 flex-1 items-center gap-3 py-1.5 pe-2">
-  <input
-    type="checkbox"
-    class="size-4 shrink-0 accent-blue-600"
-    checked={entry.checked}
-    onchange={() => toggleEntry(page, entry)}
-  />
+  {#if entry.kind === "team"}
+    <TeammateMenu
+      value={entry.teammateId}
+      onChange={(teammateId) => setTeammate(page, entry, teammateId)}
+    />
+  {:else}
+    <input
+      type="checkbox"
+      class="size-4 shrink-0 accent-blue-600"
+      checked={entry.checked}
+      onchange={() => toggleEntry(page, entry)}
+    />
+  {/if}
 
   {#if editing}
     <input
@@ -111,23 +124,32 @@
 
   <TagLabels tagIds={entry.tagIds} />
 
+  {#if entry.kind === "todo"}
+    <ReminderPicker
+      value={entry.reminder}
+      onChange={(reminder) => setReminder(page, entry, reminder)}
+    />
+  {/if}
+
   <TagPicker selectedIds={entry.tagIds} onToggle={(tagId) => toggleEntryTag(page, entry, tagId)} />
 
-  <PriorityMenu
-    value={entry.priority}
-    onChange={(priority) => setPriority(page, entry, priority)}
-  />
+  {#if entry.kind === "todo"}
+    <PriorityMenu
+      value={entry.priority}
+      onChange={(priority) => setPriority(page, entry, priority)}
+    />
 
-  <button
-    class={[
-      "shrink-0 hover:text-amber-500",
-      entry.starred ? "text-amber-500" : "text-zinc-400 opacity-0 group-hover:opacity-100",
-    ]}
-    title={entry.starred ? "Remove from Brag" : "Add to Brag"}
-    onclick={() => toggleStar(page, entry)}
-  >
-    <Star size={15} fill={entry.starred ? "currentColor" : "none"} />
-  </button>
+    <button
+      class={[
+        "shrink-0 hover:text-amber-500",
+        entry.starred ? "text-amber-500" : "text-zinc-400 opacity-0 group-hover:opacity-100",
+      ]}
+      title={entry.starred ? "Remove from Brag" : "Add to Brag"}
+      onclick={() => toggleStar(page, entry)}
+    >
+      <Star size={15} fill={entry.starred ? "currentColor" : "none"} />
+    </button>
+  {/if}
 
   <button
     class="shrink-0 text-zinc-400 opacity-0 group-hover:opacity-100 hover:text-red-600"

@@ -1,7 +1,8 @@
 // Actions on pages and their entries. Each change updates memory first, then saves that page's file.
 import { dirname, join } from "@tauri-apps/api/path";
 import { ensureDir, removeFile, writeJson } from "./files";
-import { newTodo } from "./newDay";
+import { touch } from "./dates";
+import { newTeamNote, newTodo } from "./newDay";
 import { app, showError } from "./state.svelte";
 import type { Entry, Page } from "./types";
 
@@ -12,10 +13,36 @@ export async function addTodo(text: string): Promise<void> {
 
   const date = app.today;
   if (!app.vault.pages[date]) {
-    app.vault.pages[date] = { date, createdAt: new Date().toISOString(), entries: [], notes: "" };
+    const now = new Date().toISOString();
+    app.vault.pages[date] = { date, createdAt: now, updatedAt: now, entries: [], notes: "" };
   }
   const page = app.vault.pages[date];
   page.entries.push(newTodo(text));
+  await savePage(page);
+}
+
+/** Add a team note to a page: today's (made if needed) or an old one that exists. */
+export async function addTeamNote(
+  date: string,
+  text: string,
+  teammateId: string | null,
+): Promise<void> {
+  text = text.trim();
+  if (!text || !app.vault) return;
+
+  if (!app.vault.pages[date] && date === app.today) {
+    const now = new Date().toISOString();
+    app.vault.pages[date] = { date, createdAt: now, updatedAt: now, entries: [], notes: "" };
+  }
+  const page = app.vault.pages[date];
+  if (!page) return;
+  page.entries.push(newTeamNote(text, teammateId));
+  await savePage(page);
+}
+
+export async function setTeammate(page: Page, entry: Entry, teammateId: string | null) {
+  entry.teammateId = teammateId;
+  touch(entry);
   await savePage(page);
 }
 
@@ -23,12 +50,14 @@ export async function editEntryText(page: Page, entry: Entry, text: string): Pro
   text = text.trim();
   if (!text || text === entry.text) return;
   entry.text = text;
+  touch(entry);
   await savePage(page);
 }
 
 export async function toggleEntry(page: Page, entry: Entry): Promise<void> {
   entry.checked = !entry.checked;
   entry.checkedAt = entry.checked ? new Date().toISOString() : null;
+  touch(entry);
   await savePage(page);
 }
 
@@ -39,6 +68,7 @@ export async function deleteEntry(page: Page, entry: Entry): Promise<void> {
 
 export async function setPriority(page: Page, entry: Entry, priority: Entry["priority"]) {
   entry.priority = priority;
+  touch(entry);
   await savePage(page);
 }
 
@@ -46,11 +76,13 @@ export async function toggleEntryTag(page: Page, entry: Entry, tagId: string): P
   entry.tagIds = entry.tagIds.includes(tagId)
     ? entry.tagIds.filter((id) => id !== tagId)
     : [...entry.tagIds, tagId];
+  touch(entry);
   await savePage(page);
 }
 
 export async function toggleStar(page: Page, entry: Entry): Promise<void> {
   entry.starred = !entry.starred;
+  touch(entry);
   await savePage(page);
 }
 
@@ -83,7 +115,10 @@ export async function deletePage(page: Page): Promise<void> {
   for (const oldPage of Object.values(app.vault.pages)) {
     const moved = oldPage.entries.filter((entry) => entry.movedTo === page.date);
     if (moved.length === 0) continue;
-    for (const entry of moved) entry.movedTo = null;
+    for (const entry of moved) {
+      entry.movedTo = null;
+      touch(entry);
+    }
     await savePage(oldPage);
   }
 }
@@ -94,9 +129,10 @@ async function pageFilePath(date: string): Promise<string> {
   return join(app.vault!.path, "pages", year, month, `${date}.json`);
 }
 
-/** Save one page to its file. Skips pages that were deleted (e.g. a late notes save). */
+/** Save one page to its file, and set its `updatedAt`. Skips pages that were deleted (e.g. a late notes save). */
 export async function savePage(page: Page): Promise<void> {
   if (!app.vault?.pages[page.date]) return;
+  touch(page);
   try {
     const path = await pageFilePath(page.date);
     await ensureDir(await dirname(path));
