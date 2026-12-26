@@ -6,6 +6,7 @@ import { ensureDir, readJson, writeJson } from "./files";
 export type Theme = "light" | "dark" | "system";
 
 export type DeviceSettings = {
+  startWithComputer: boolean; // start lgtm when the computer starts (see autostart.ts)
   vaultPath: string | null;
   theme: Theme;
   zoom: number; // 1 = 100%
@@ -18,6 +19,7 @@ export type DeviceSettings = {
 };
 
 export const defaultSettings: DeviceSettings = {
+  startWithComputer: true,
   vaultPath: null,
   theme: "system",
   zoom: 1,

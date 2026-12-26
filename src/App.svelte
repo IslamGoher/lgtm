@@ -6,6 +6,7 @@
   import ReminderToast from "./components/ReminderToast.svelte";
   import Sidebar from "./components/Sidebar.svelte";
   import SyncToast from "./components/SyncToast.svelte";
+  import { applyAutostart } from "./lib/autostart";
   import { addTeamNote, addTodo } from "./lib/pages.svelte";
   import { app, showError, startApp, syncNow, updateSettings } from "./lib/state.svelte";
   import { checkReminders, setupReminderButtons } from "./lib/reminders.svelte";
@@ -49,6 +50,11 @@
 
   $effect(() => {
     setCaptureHotkey(app.settings.captureHotkey);
+  });
+
+  // Waits for startApp, so it uses the saved setting, not the default.
+  $effect(() => {
+    if (app.started) applyAutostart(app.settings.startWithComputer).catch(showError);
   });
 
   // Sync every N minutes while the app is open. A conflict (sync.stopped) pauses it.

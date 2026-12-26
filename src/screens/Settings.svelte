@@ -90,6 +90,19 @@
   </p>
 
   <section class="mt-8">
+    <h2 class="text-sm font-medium text-zinc-500 dark:text-zinc-400">Startup</h2>
+    <label class="mt-3 flex items-center gap-2">
+      <input
+        type="checkbox"
+        class="size-4 accent-blue-600"
+        checked={app.settings.startWithComputer}
+        onchange={(event) => updateSettings({ startWithComputer: event.currentTarget.checked })}
+      />
+      Start lgtm when the computer starts
+    </label>
+  </section>
+
+  <section class="mt-8">
     <h2 class="text-sm font-medium text-zinc-500 dark:text-zinc-400">Appearance</h2>
 
     <div class="mt-3 flex items-center justify-between">

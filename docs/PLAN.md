@@ -43,6 +43,7 @@ Last updated: 2026-12-26.
 | **M5** | **Team**                                          | ✅ Done                             |
 | 6.15   | Team (a, b, c)                                    | ✅ Done                             |
 | 6.16   | Release builds                                    | 🟡 Built, waiting for the first tag |
+| 6.17   | Start with the computer                           | ✅ Done                             |
 
 ## Steps
 
@@ -218,12 +219,20 @@ Last updated: 2026-12-26.
 - 6.9 stays skipped (needs custom Rust). INSTALL.md now says: on Wayland, open quick capture from the tray menu.
 - Not in scope: auto-updater (see Open items).
 
+**6.17 Start with the computer** ✅
+
+- Official autostart plugin (`tauri add autostart`: one plugin line in `lib.rs`; `autostart:default` in `capabilities/default.json`).
+- Settings → **Startup** (first section): "Start lgtm when the computer starts". Saved per computer as `startWithComputer`, **on by default** (also for existing settings files without it).
+- `src/lib/autostart.ts` `applyAutostart`: an `$effect` in `App.svelte` (after `app.started`, so the saved value is used) turns the system entry on or off to match. Linux: `~/.config/autostart/lgtm.desktop`; macOS: a Launch Agent; Windows: the Run registry key.
+- Skipped in `tauri dev`, so the debug build never starts at login.
+- At login the main window opens (the user's choice), like a normal start.
+- Tested with the release binary: default on made the entry; untick removed it, tick added it back; a restart with it off left no entry.
+
 ## Open items
 
 From the original plan, not built yet. Decide when and if:
 
 - **Tray count:** today's unchecked to-do count on the tray icon (planned for 6.7, not in the approved 6.7).
-- **Start with the computer:** a setting, with the official autostart plugin (planned for 6.7, not in the approved 6.7).
 - **Routine to-do drag-and-drop** to reorder them. Only if wanted.
 - **Auto-updater:** the official updater plugin. Needs an update signing key (a GitHub secret) and a `latest.json` on each release.
 - **Code signing:** Apple Developer ID ($99/year) and a Windows certificate, to remove the first-run warnings.
